@@ -1,0 +1,41 @@
+# Personal Use License
+
+Version 1.0
+
+Copyright © 2026 jfgp.
+All rights reserved.
+
+## 1. Permitted Use
+
+Permission is granted to use this software free of charge for personal, non-commercial purposes, including:
+
+- Planning and organizing in-game alliances.
+- Generating and sharing formation configurations.
+- Sharing screenshots, diagrams and analytical results.
+- Sharing links to the original application.
+
+## 2. Restrictions
+
+Without prior written permission from the copyright holder, users may not, except as permitted by applicable law:
+
+- Copy, modify or redistribute the software or its protected source code.
+- Host or publish independent copies of the application.
+- Sell, sublicense or otherwise commercialize the software.
+- Incorporate protected portions of the software into other applications.
+- Remove or misrepresent copyright or attribution notices.
+
+## 3. Ownership
+
+No ownership or intellectual property rights are transferred through this license.
+
+All rights not expressly granted are reserved by the copyright holder.
+
+## 4. Disclaimer
+
+The software is provided "AS IS", without warranty of any kind, express or implied, to the extent permitted by applicable law.
+
+## 5. Third-Party Intellectual Property
+
+This software is an unofficial fan-made tool and is not affiliated with, endorsed by or sponsored by the developers or publishers of Last Asylum.
+
+Third-party intellectual property remains the property of its respective owners.
