@@ -1,0 +1,2405 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Alliance Formation Guide</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #101010;
+        --panel: #191919;
+        --border: #353535;
+        --muted: #aaa;
+        --ally: #bcbcbc;
+        --enemy: #d66b6b;
+        --resource: #6ba58a;
+        --hub: #d2ad69;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: #eee;
+        font:
+          15px/1.6 system-ui,
+          sans-serif;
+      }
+      header,
+      main,
+      nav > div,
+      footer {
+        max-width: 1100px;
+        margin: auto;
+        padding: 20px;
+      }
+      header {
+        padding-top: 32px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0 0 12px;
+      }
+      h1 {
+        font-size: clamp(25px, 5vw, 40px);
+        letter-spacing: -1px;
+      }
+      h2 {
+        font-size: 27px;
+        letter-spacing: -0.6px;
+      }
+      h3 {
+        font-size: 17px;
+      }
+      p {
+        color: #c6c6c6;
+      }
+      small,
+      .muted {
+        color: var(--muted);
+      }
+      nav {
+        position: sticky;
+        top: 0;
+        background: #101010f5;
+        border-block: 1px solid var(--border);
+        z-index: 5;
+      }
+      nav > div {
+        display: flex;
+        gap: 6px;
+        overflow: auto;
+        padding-block: 8px;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+      }
+      button,
+      select {
+        background: #222;
+        color: #eee;
+        border: 1px solid #444;
+        border-radius: 6px;
+        padding: 8px 12px;
+        cursor: pointer;
+      }
+      button.active {
+        background: #eee;
+        color: #111;
+        border-color: #eee;
+      }
+      button:hover {
+        border-color: #aaa;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible {
+        outline: 2px solid white;
+        outline-offset: 3px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+        gap: 14px;
+        margin: 16px 0;
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        padding: 16px;
+        min-width: 0;
+      }
+      .stat {
+        font-size: 26px;
+        font-weight: 650;
+        line-height: 1.2;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+        gap: 12px;
+        margin: 12px 0;
+      }
+      .stats > div {
+        border-top: 1px solid #444;
+        padding-top: 8px;
+      }
+      .map {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-height: 440px;
+        background: #111;
+        border-radius: 5px;
+      }
+      .mini .map {
+        max-height: 200px;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        font-size: 12px;
+        color: #bbb;
+        margin: 10px 0;
+      }
+      .swatch {
+        display: inline-block;
+        width: 11px;
+        height: 11px;
+        margin-right: 5px;
+        border-radius: 2px;
+      }
+      .tablewrap {
+        overflow: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 13px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 9px;
+        border-bottom: 1px solid #383838;
+        white-space: nowrap;
+      }
+      th {
+        color: #aaa;
+      }
+      label {
+        display: block;
+        font-size: 13px;
+        color: #ccc;
+      }
+      select,
+      input[type="number"] {
+        width: 100%;
+        margin-top: 4px;
+      }
+      input[type="number"] {
+        background: #222;
+        border: 1px solid #444;
+        border-radius: 5px;
+        padding: 7px;
+        color: white;
+      }
+      input[type="checkbox"] {
+        accent-color: #ddd;
+      }
+      .controls {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+        gap: 10px;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 12px 0;
+      }
+      .split {
+        display: grid;
+        grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+        gap: 16px;
+      }
+      .note {
+        border-left: 2px solid #777;
+        padding-left: 12px;
+        margin: 15px 0;
+      }
+      footer {
+        border-top: 1px solid #333;
+        font-size: 12px;
+        color: #999;
+      }
+      section[hidden] {
+        display: none;
+      }
+      a {
+        color: #ddd;
+      }
+      @media (max-width: 650px) {
+        .split {
+          grid-template-columns: 1fr;
+        }
+        header,
+        main,
+        footer {
+          padding: 15px;
+        }
+        .panel {
+          padding: 12px;
+        }
+        .grid {
+          gap: 8px;
+        }
+        .mini .map {
+          max-height: 150px;
+        }
+      }
+      .copyright {
+        margin-top: 32px;
+        padding: 24px 16px;
+        border-top: 1px solid #333;
+        color: #888;
+        font-size: 12px;
+        text-align: center;
+      }
+
+      .copyright p {
+        margin: 4px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <small>LAST ASYLUM / STRATEGIC REFERENCE</small>
+      <h1 id="alliance"></h1>
+      <p>Alliance Formation Guide</p>
+    </header>
+    <nav aria-label="Guide sections"><div id="tabs"></div></nav>
+    <main>
+      <section id="overview">
+        <h2>The positioning problem</h2>
+        <p>
+          100 members, each occupying a 3 × 3 sanctuary. How can an alliance
+          stay close, deny nearby enemy teleport positions and retain access to
+          resources?
+        </p>
+        <div class="grid">
+          <div class="panel">
+            <div class="stat">900</div>
+            <small>Occupied tiles at full membership</small>
+          </div>
+          <div class="panel">
+            <div class="stat">3 × 3</div>
+            <small>Sanctuary footprint</small>
+          </div>
+          <div class="panel">
+            <div class="stat">1 × 1 / 2 × 2</div>
+            <small>Resource footprints</small>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="panel">
+            <h3>Defense</h3>
+            <p>
+              Reduce legal enemy landing positions near members, particularly
+              vulnerable ones.
+            </p>
+          </div>
+          <div class="panel">
+            <h3>Reinforcement</h3>
+            <p>
+              Keep allies and active defensive squads within short travel
+              distances.
+            </p>
+          </div>
+          <div class="panel">
+            <h3>Economy</h3>
+            <p>
+              Reserve internal space for resource nodes without admitting enemy
+              sanctuaries.
+            </p>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>Recommended starting point: clustered square</h3>
+          <div class="split">
+            <div id="overviewMap"></div>
+            <div>
+              <p>
+                25 groups of four sanctuaries, separated by two-tile corridors.
+                A 38 × 38 footprint with 544 free tiles and no fully internal
+                enemy-sized openings.
+              </p>
+              <p>
+                Use active, strong players as distributed reinforcement hubs.
+                Keep weaker members away from exposed edges where practical.
+              </p>
+              <button data-go="spacing">Explore resource corridors</button>
+            </div>
+          </div>
+        </div>
+        <p class="note">
+          Core principle: a free tile is not necessarily an enemy landing
+          position. An enemy needs nine contiguous tiles arranged as a square.
+        </p>
+      </section>
+      <section id="formations" hidden>
+        <h2>Formation geometry</h2>
+        <p>
+          Compare 100 members at equal scale. Compact squares reduce bounding
+          perimeter; rounded layouts may improve straight-line distances but
+          introduce stepped edges.
+        </p>
+        <div class="grid mini" id="formationCards"></div>
+        <div class="panel">
+          <div class="tablewrap" id="comparison"></div>
+          <p class="note">
+            Bounding perimeter is only a proxy. The landing count measures
+            actual legal 3 × 3 origins within a three-tile outer band, including
+            internal openings. Smaller is generally better, but the distance to
+            individual targets also matters.
+          </p>
+          <label
+            >Distance metric
+            <select id="compareMetric">
+              <option value="euclidean">Euclidean (straight line)</option>
+              <option value="manhattan">Manhattan (grid steps)</option>
+              <option value="chebyshev">Chebyshev (diagonal steps)</option>
+            </select></label
+          >
+        </div>
+      </section>
+      <section id="spacing" hidden>
+        <h2>Resource corridors</h2>
+        <p>
+          One- and two-tile corridors exclude a 3 × 3 sanctuary while admitting
+          smaller resource footprints. Three-tile gaps can admit enemies.
+        </p>
+        <div class="grid mini" id="gapCards"></div>
+        <div class="panel">
+          <h3>Uniform versus clustered spacing</h3>
+          <div class="grid mini" id="spacingCards"></div>
+          <div class="tablewrap" id="spacingTable"></div>
+          <p>
+            Potential resource origins overlap. The simultaneous capacity shown
+            is a constructive, non-overlapping packing, not a proven maximum or
+            a prediction of resource spawning.
+          </p>
+        </div>
+      </section>
+      <section id="reinforcements" hidden>
+        <h2>Reinforcement efficiency</h2>
+        <p>
+          Choose a sanctuary to see center-to-center distances. Distributed hubs
+          reduce the distance to an available strong defender, rather than
+          merely minimizing the average distance across all members.
+        </p>
+        <div class="split">
+          <div class="panel">
+            <div id="reinMap"></div>
+            <label
+              >Distance metric<select id="reinMetric">
+                <option value="euclidean">Euclidean</option>
+                <option value="manhattan">Manhattan</option>
+                <option value="chebyshev">Chebyshev</option>
+              </select></label
+            >
+            <div id="reinStats"></div>
+          </div>
+          <div class="panel">
+            <h3>Reinforcement advantage</h3>
+            <p>
+              R = enemy travel time / allied travel time. Values above 1 favor
+              the defender, assuming simultaneous departure.
+            </p>
+            <p>
+              Actual response also depends on reaction delay, squad speed,
+              buffs, availability and whether reinforcements can be sent in
+              advance.
+            </p>
+            <h3>Hub placement</h3>
+            <p>
+              Gold sanctuaries represent illustrative defensive hubs. Select a
+              member to inspect its nearest hub. Do not concentrate all strong
+              players at the perimeter.
+            </p>
+            <p class="note">
+              The game’s actual distance formula is not verified. Compare all
+              three models.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section id="defense" hidden>
+        <h2>Defensive positioning</h2>
+        <p>
+          Click a sanctuary to remove or restore it. Red squares mark centers of
+          legal enemy landing footprints, not occupied tiles.
+        </p>
+        <div class="split">
+          <div class="panel">
+            <div id="defMap"></div>
+            <div class="actions">
+              <label>
+                <input id="defEnemy" type="checkbox" checked />
+                Enemy origins
+              </label>
+
+              <label>
+                <input id="defCapacity" type="checkbox" checked />
+                Enemy capacity
+              </label>
+
+              <button id="defReset">Restore all members</button>
+            </div>
+            <div id="defStats"></div>
+          </div>
+          <div class="panel">
+            <h3>Vacancies compromise the interior</h3>
+            <p>
+              A single departure creates at least one enemy-sized opening.
+              Adjacent corridors may create additional overlapping landing
+              options.
+            </p>
+            <h3>Perimeter and interior</h3>
+            <p>
+              A regular 10 × 10 square has 36 boundary members and 64 interior
+              members. Outer defenders can be attacked first, but squads may
+              still target the interior directly.
+            </p>
+            <h3>Operational rules</h3>
+            <p>
+              Coordinate relocation during server wars. Fill vacancies promptly.
+              Do not rely on temporary resources as permanent blockers.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section id="planner" hidden>
+        <h2>Formation planner</h2>
+        <p>
+          Configure the layout, inspect legal placements and share the exact
+          configuration.
+        </p>
+        <div class="panel">
+          <div class="controls">
+            <label
+              >Members<input
+                id="count"
+                type="number"
+                min="1"
+                max="100"
+                value="100" /></label
+            ><label
+              >Formation<select id="shape">
+                <option value="cluster">Clustered</option>
+                <option value="custom">Custom</option>
+                <option value="square">Square</option>
+                <option value="rectangle">Rectangle</option>
+                <option value="line">Line</option>
+                <option value="rounded">Rounded</option>
+              </select></label
+            ><label
+              >Columns<input
+                id="cols"
+                type="number"
+                min="1"
+                max="100"
+                value="10" /></label
+            ><label
+              >Gap (tiles)<input
+                id="gap"
+                type="number"
+                min="0"
+                max="6"
+                value="2" /></label
+            ><label
+              >Cluster size<input
+                id="cluster"
+                type="number"
+                min="1"
+                max="10"
+                value="2" /></label
+            ><label
+              >Distance<select id="metric">
+                <option value="euclidean">Euclidean</option>
+                <option value="manhattan">Manhattan</option>
+                <option value="chebyshev">Chebyshev</option>
+              </select></label
+            ><label
+              >Click action<select id="mode">
+                <option value="select">Inspect distance</option>
+                <option value="vacancy">Remove / restore</option>
+                <option value="hub">Toggle defender</option>
+                <option value="move">Move sanctuary</option>
+              </select></label
+            >
+          </div>
+          <div class="controls" style="margin-top: 12px">
+            <label
+              >Map view<select id="planView">
+                <option value="canvas">Original canvas</option>
+                <option value="fit">Fit formation</option>
+                <option value="analysis">Enemy analysis band</option>
+              </select></label
+            >
+            <label
+              >Interior detection<select id="interiorMode">
+                <option value="sanctuary">Sanctuary connectivity</option>
+                <option value="tile">Tile connectivity</option>
+                <option value="bounds">Bounding rectangle (legacy)</option>
+              </select></label
+            >
+            <label
+              >Zoom<select id="planZoom">
+                <option value="1">100%</option>
+                <option value="2">200%</option>
+                <option value="3">300%</option>
+              </select></label
+            >
+          </div>
+          <div class="actions">
+            <label
+              ><input id="showEnclosed" type="checkbox" checked />
+              Enclosed</label
+            ><label
+              ><input id="showOpen" type="checkbox" checked /> Open
+              interior</label
+            ><label
+              ><input id="showExternal" type="checkbox" checked />
+              External</label
+            >
+          </div>
+          <div class="actions">
+            <label
+              ><input id="enemy" type="checkbox" checked /> Enemy origins</label
+            >
+            <label>
+              <input id="enemyCapacity" type="checkbox" checked />
+              Enemy capacity
+            </label>
+            <label
+              ><input id="resource" type="checkbox" /> Resource origins</label
+            ><label
+              ><input id="heat" type="checkbox" checked /> Distance
+              heatmap</label
+            ><label><input id="ids" type="checkbox" /> Member IDs</label
+            ><label
+              ><input id="grid" type="checkbox" checked /> Tile grid</label
+            >
+          </div>
+        </div>
+        <div class="split" style="margin-top: 14px">
+          <div class="panel">
+            <div style="overflow: auto; max-height: 650px">
+              <div id="planMap"></div>
+            </div>
+            <div class="actions">
+              <button id="planToFree">Edit in Freeform</button
+              ><button id="reset">Reset layout</button
+              ><button id="share">Copy share URL</button
+              ><button id="export">Export PNG</button
+              ><button id="json">Export JSON</button
+              ><button id="import">Import JSON</button
+              ><input type="file" id="file" accept="application/json" hidden />
+            </div>
+            <small id="status" role="status"></small>
+          </div>
+          <div class="panel">
+            <h3>Live analysis</h3>
+            <div id="planStats"></div>
+            <p class="note">
+              Move mode: select a member, then click a tile for its new top-left
+              corner. Overlapping placements are rejected. Enemy origins are
+              counted in a three-tile outer band.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section id="freeform" hidden>
+        <h2>Freeform planner</h2>
+        <p>
+          Design custom formations and text without running enemy analysis.
+          Transfer to Planner when ready.
+        </p>
+        <div class="panel">
+          <div class="controls">
+            <label
+              >Rows (tiles)<input
+                id="freeRows"
+                type="number"
+                min="3"
+                max="150"
+                value="50"
+            /></label>
+            <label
+              >Columns (tiles)<input
+                id="freeCols"
+                type="number"
+                min="3"
+                max="150"
+                value="60"
+            /></label>
+            <label
+              >Tool<select id="freeMode">
+                <option value="place">Place</option>
+                <option value="remove">Remove</option>
+                <option value="move">Move</option>
+                <option value="hub">Toggle defender</option>
+              </select></label
+            >
+            <label
+              >Zoom<select id="freeZoom">
+                <option value="1">100%</option>
+                <option value="2">200%</option>
+                <option value="3">300%</option>
+                <option value="4">400%</option>
+              </select></label
+            >
+          </div>
+          <div class="actions">
+            <button id="freeResize">Resize canvas</button
+            ><label
+              ><input type="checkbox" id="freeGridToggle" checked /> Tile
+              grid</label
+            ><label><input type="checkbox" id="freeIds" /> Member IDs</label
+            ><button id="freeUndo">Undo</button
+            ><button id="freeRedo">Redo</button
+            ><button id="freeClear">Clear</button>
+          </div>
+        </div>
+        <div class="panel" style="margin-top: 14px">
+          <h3>Write with sanctuaries</h3>
+          <div class="controls">
+            <label
+              >Text<input
+                id="freeText"
+                type="text"
+                maxlength="30"
+                value="WAR"
+                style="
+                  width: 100%;
+                  background: #222;
+                  color: #eee;
+                  border: 1px solid #444;
+                  padding: 7px;
+                  border-radius: 5px;
+                "
+            /></label>
+            <label
+              >Target members<input
+                id="freeBudget"
+                type="number"
+                min="1"
+                max="100"
+                value="82"
+            /></label>
+            <label
+              >Style<select id="freeStyle">
+                <option value="auto">Automatic</option>
+                <option value="bold">Bold</option>
+                <option value="wide">Wide</option>
+                <option value="tall">Tall</option>
+              </select></label
+            >
+            <label
+              >Allocation<select id="freeAllocation">
+                <option value="exact">Exact target</option>
+                <option value="fit">Best fit within budget</option>
+                <option value="min">Minimum</option>
+              </select></label
+            >
+            <label
+              >Sanctuary gap<input
+                id="freeGap"
+                type="number"
+                min="0"
+                max="6"
+                value="0"
+            /></label>
+            <label
+              >Decoration<select id="freeDecoration">
+                <option value="none">None</option>
+                <option value="underline">Underline / extra rows</option>
+              </select></label
+            >
+          </div>
+          <div class="actions">
+            <button id="freeGenerate">Generate candidates</button
+            ><button id="freeCancel">Cancel stamp / selection</button>
+          </div>
+          <div id="freeChoices" class="grid"></div>
+          <small
+            >Choose a candidate, then click its top-left position on the canvas.
+            Exact counts are preferred, not guaranteed.</small
+          >
+        </div>
+        <div class="panel" style="margin-top: 14px">
+          <div style="overflow: auto; max-height: 650px">
+            <div id="freeMap"></div>
+          </div>
+          <div id="freeStats"></div>
+          <div class="actions">
+            <button id="freeAnalyze">Analyze in Planner</button
+            ><button id="freePng">Export PNG</button
+            ><button id="freeJson">Export JSON</button
+            ><button id="freeImport">Import JSON</button
+            ><button id="freeShare">Copy share URL</button
+            ><input
+              type="file"
+              id="freeFile"
+              accept="application/json"
+              hidden
+            />
+          </div>
+          <small id="freeStatus" role="status"></small>
+        </div>
+      </section>
+    </main>
+    <footer>
+      Independent player reference. Geometric model only: terrain, teleport
+      restrictions, resource spawning and actual march speeds are not verified.
+      No tracking or external dependencies.
+    </footer>
+    <script>
+      const SERVER = "241",
+        ALLIANCE = "[WAR] Warlords";
+      document.getElementById("alliance").textContent =
+        `#${SERVER} - ${ALLIANCE}`;
+      const $ = (id) => document.getElementById(id),
+        names = [
+          "Overview",
+          "Formations",
+          "Spacing",
+          "Reinforcements",
+          "Defense",
+          "Planner",
+          "Freeform",
+        ];
+      function tab(t) {
+        if (!names.map((x) => x.toLowerCase()).includes(t)) t = "overview";
+        document
+          .querySelectorAll("main section")
+          .forEach((s) => (s.hidden = s.id !== t));
+        document.querySelectorAll("#tabs button").forEach((b) => {
+          b.classList.toggle("active", b.dataset.go === t);
+          b.setAttribute("aria-selected", b.dataset.go === t);
+        });
+        window.scrollTo(0, 0);
+      }
+      $("tabs").innerHTML = names
+        .map((n) => `<button data-go="${n.toLowerCase()}">${n}</button>`)
+        .join("");
+      document.addEventListener("click", (e) => {
+        if (e.target.dataset.go) tab(e.target.dataset.go);
+      });
+      tab("overview");
+      function layout(
+        n = 100,
+        shape = "cluster",
+        gap = 2,
+        cols = 10,
+        cluster = 2,
+      ) {
+        let a = [];
+        if (shape === "rounded") {
+          let q = [];
+          for (let y = -12; y <= 12; y++)
+            for (let x = -12; x <= 12; x++) q.push({ x, y });
+          q.sort(
+            (a, b) =>
+              a.x * a.x + a.y * a.y - b.x * b.x - b.y * b.y ||
+              a.y - b.y ||
+              a.x - b.x,
+          );
+          let f = (i) => 3 * i + Math.floor(i / cluster) * gap;
+
+          a = q.slice(0, n).map((p) => ({
+            x: f(p.x),
+            y: f(p.y),
+          }));
+        } else {
+          let c =
+            shape === "line"
+              ? n
+              : shape === "square"
+                ? Math.ceil(Math.sqrt(n))
+                : cols;
+          let f = (i) =>
+            3 * i +
+            (shape === "cluster" ? Math.floor(i / cluster) * gap : i * gap);
+          a = Array.from({ length: n }, (_, i) => ({
+            x: f(i % c),
+            y: f(Math.floor(i / c)),
+          }));
+        }
+        let x = Math.min(...a.map((p) => p.x)),
+          y = Math.min(...a.map((p) => p.y));
+        return a.map((p, i) => ({
+          x: p.x - x,
+          y: p.y - y,
+          id: i + 1,
+          active: true,
+          hub: false,
+        }));
+      }
+      const key = (x, y) => `${x},${y}`;
+      function bounds(a) {
+        return {
+          x: Math.min(...a.map((p) => p.x)),
+          y: Math.min(...a.map((p) => p.y)),
+          r: Math.max(...a.map((p) => p.x + 3)),
+          b: Math.max(...a.map((p) => p.y + 3)),
+        };
+      }
+      function dist(a, b, m) {
+        let x = Math.abs(a.x - b.x),
+          y = Math.abs(a.y - b.y);
+        return m === "manhattan"
+          ? x + y
+          : m === "chebyshev"
+            ? Math.max(x, y)
+            : Math.hypot(x, y);
+      }
+      function exteriorReach(B, legal) {
+        const seen = new Set(),
+          queue = [];
+        const add = (x, y) => {
+          const k = key(x, y);
+          if (
+            x < B.x - 3 ||
+            x > B.r ||
+            y < B.y - 3 ||
+            y > B.b ||
+            seen.has(k) ||
+            !legal(x, y)
+          )
+            return;
+          seen.add(k);
+          queue.push([x, y]);
+        };
+        add(B.x - 3, B.y - 3);
+        for (let i = 0; i < queue.length; i++) {
+          const [x, y] = queue[i];
+          add(x + 1, y);
+          add(x - 1, y);
+          add(x, y + 1);
+          add(x, y - 1);
+        }
+        return seen;
+      }
+      function analyze(a, m = "euclidean", interiorMode = "bounds") {
+        let B = bounds(a),
+          w = B.r - B.x,
+          h = B.b - B.y,
+          live = a.filter((p) => p.active),
+          occ = new Set();
+        for (let p of live)
+          for (let y = 0; y < 3; y++)
+            for (let x = 0; x < 3; x++) occ.add(key(p.x + x, p.y + y));
+        let fits = (x, y, s) => {
+          for (let j = 0; j < s; j++)
+            for (let i = 0; i < s; i++)
+              if (occ.has(key(x + i, y + j))) return false;
+          return true;
+        };
+        let enemies = [],
+          resources = [],
+          internal = 0;
+        for (let y = B.y - 3; y <= B.b; y++)
+          for (let x = B.x - 3; x <= B.r; x++)
+            if (fits(x, y, 3)) {
+              let inside = x >= B.x && y >= B.y && x + 3 <= B.r && y + 3 <= B.b;
+              enemies.push({ x, y, inside });
+              internal += +inside;
+            }
+        const legalOrigins = new Set(enemies.map((p) => key(p.x, p.y)));
+        const reachable =
+          interiorMode === "tile"
+            ? exteriorReach(B, (x, y) => !occ.has(key(x, y)))
+            : exteriorReach(B, (x, y) => legalOrigins.has(key(x, y)));
+        const groups = { enclosed: [], open: [], external: [] };
+        for (const p of enemies) {
+          p.inBounds = p.inside;
+          p.category = !p.inBounds
+            ? "external"
+            : reachable.has(key(p.x, p.y))
+              ? "open"
+              : "enclosed";
+          p.inside =
+            interiorMode === "bounds" ? p.inBounds : p.category === "enclosed";
+          groups[p.category].push(p);
+        }
+        internal = enemies.filter((p) => p.inside).length;
+        for (let y = B.y; y < B.b - 1; y++)
+          for (let x = B.x; x < B.r - 1; x++)
+            if (fits(x, y, 2)) resources.push({ x, y });
+        let used = new Set(),
+          capacity = 0;
+        for (let p of resources) {
+          let k = [
+            key(p.x, p.y),
+            key(p.x + 1, p.y),
+            key(p.x, p.y + 1),
+            key(p.x + 1, p.y + 1),
+          ];
+          if (k.every((v) => !used.has(v))) {
+            k.forEach((v) => used.add(v));
+            capacity++;
+          }
+        }
+        let sum = 0,
+          max = 0,
+          pairs = 0;
+        live.forEach((p, i) =>
+          live.slice(i + 1).forEach((q) => {
+            let d = dist(p, q, m);
+            sum += d;
+            max = Math.max(max, d);
+            pairs++;
+          }),
+        );
+        return {
+          B,
+          w,
+          h,
+          live,
+          occ,
+          enemies,
+          groups,
+          resources,
+          internal,
+          capacity,
+          free: w * h - occ.size,
+          avg: pairs ? sum / pairs : 0,
+          max,
+          perimeter: 2 * (w + h),
+        };
+      }
+      const ENEMY_CAPACITY_TIME_LIMIT = 500;
+      const enemyCapacityCache = new Map();
+
+      function enemyCapacity(origins, timeLimit = ENEMY_CAPACITY_TIME_LIMIT) {
+        const start = performance.now();
+        const deadline = start + timeLimit;
+
+        const candidates = origins.filter((p) => p.inside);
+
+        const result = (placements, upperBound) => ({
+          capacity: placements.length,
+          upperBound,
+          optimal: placements.length === upperBound,
+          placements,
+          elapsedMs: performance.now() - start,
+        });
+
+        if (!candidates.length) {
+          return result([], 0);
+        }
+
+        // Two 3×3 sanctuaries overlap when both axis
+        // distances between their origins are below 3.
+        const overlaps = (a, b) =>
+          Math.abs(a.x - b.x) < 3 && Math.abs(a.y - b.y) < 3;
+
+        function greedy(points) {
+          const occupied = new Set();
+          const placements = [];
+
+          for (const p of points) {
+            const tiles = [];
+
+            for (let dy = 0; dy < 3; dy++) {
+              for (let dx = 0; dx < 3; dx++) {
+                tiles.push(key(p.x + dx, p.y + dy));
+              }
+            }
+
+            if (tiles.some((k) => occupied.has(k))) {
+              continue;
+            }
+
+            tiles.forEach((k) => occupied.add(k));
+            placements.push(p);
+          }
+
+          return placements;
+        }
+
+        function upperBound(points) {
+          if (!points.length) return 0;
+
+          let bound = points.length;
+
+          // Origins within the same 3×3 bucket
+          // necessarily produce overlapping sanctuaries.
+          // Try all nine bucket alignments.
+          for (let dy = 0; dy < 3; dy++) {
+            for (let dx = 0; dx < 3; dx++) {
+              const buckets = new Set();
+
+              for (const p of points) {
+                buckets.add(
+                  key(Math.floor((p.x + dx) / 3), Math.floor((p.y + dy) / 3)),
+                );
+              }
+
+              bound = Math.min(bound, buckets.size);
+            }
+          }
+
+          return bound;
+        }
+
+        // Establish a lower bound using multiple
+        // greedy placement orders.
+        const orders = [
+          (a, b) => a.y - b.y || a.x - b.x,
+          (a, b) => a.y - b.y || b.x - a.x,
+          (a, b) => b.y - a.y || a.x - b.x,
+          (a, b) => b.y - a.y || b.x - a.x,
+          (a, b) => a.x - b.x || a.y - b.y,
+          (a, b) => b.x - a.x || b.y - a.y,
+        ];
+
+        let best = greedy(candidates);
+        const initialUpper = upperBound(candidates);
+
+        for (const order of orders) {
+          if (best.length === initialUpper || performance.now() >= deadline)
+            break;
+
+          const placement = greedy([...candidates].sort(order));
+
+          if (placement.length > best.length) {
+            best = placement;
+          }
+        }
+
+        // Optimality already proven.
+        if (best.length === initialUpper) {
+          return result(best, initialUpper);
+        }
+
+        // Avoid excessive memory usage on unusually
+        // large custom formations.
+        if (candidates.length > 3000) {
+          return result(best, initialUpper);
+        }
+
+        // Branch and bound.
+        const stack = [
+          {
+            remaining: candidates,
+            placed: [],
+            bound: initialUpper,
+          },
+        ];
+
+        while (stack.length && performance.now() < deadline) {
+          const node = stack.pop();
+
+          if (node.bound <= best.length) {
+            continue;
+          }
+
+          if (node.placed.length > best.length) {
+            best = node.placed;
+          }
+
+          if (best.length === initialUpper) {
+            return result(best, initialUpper);
+          }
+
+          if (!node.remaining.length) {
+            continue;
+          }
+
+          const [p, ...rest] = node.remaining;
+
+          // Branch 1: exclude this origin.
+          const excludeBound = node.placed.length + upperBound(rest);
+
+          if (excludeBound > best.length) {
+            stack.push({
+              remaining: rest,
+              placed: node.placed,
+              bound: excludeBound,
+            });
+          }
+
+          // Branch 2: include this origin and remove
+          // every conflicting placement.
+          const remaining = rest.filter((q) => !overlaps(p, q));
+
+          const placed = [...node.placed, p];
+
+          if (placed.length > best.length) {
+            best = placed;
+          }
+
+          const includeBound = placed.length + upperBound(remaining);
+
+          if (includeBound > best.length) {
+            stack.push({
+              remaining,
+              placed,
+              bound: includeBound,
+            });
+          }
+        }
+
+        // Unexplored branches determine the remaining
+        // uncertainty about the true maximum.
+        const finalUpper = stack.reduce(
+          (bound, node) => Math.max(bound, node.bound),
+          best.length,
+        );
+
+        return result(best, finalUpper);
+      }
+
+      function getEnemyCapacity(a, origins, scope = "bounds") {
+        const cacheKey =
+          scope +
+          ":" +
+          a
+            .map((p) => `${p.x},${p.y},${Number(p.active)}`)
+            .sort()
+            .join(";");
+
+        if (!enemyCapacityCache.has(cacheKey)) {
+          // Keep the cache bounded.
+          if (enemyCapacityCache.size >= 16) {
+            enemyCapacityCache.delete(enemyCapacityCache.keys().next().value);
+          }
+
+          enemyCapacityCache.set(cacheKey, enemyCapacity(origins));
+        }
+
+        return enemyCapacityCache.get(cacheKey);
+      }
+
+      function formatEnemyCapacity(result) {
+        return result.optimal
+          ? String(result.capacity)
+          : `${result.capacity}–${result.upperBound}`;
+      }
+
+      function enemyCapacityStatus(result) {
+        return result.optimal ? "Proven" : "Aprox";
+      }
+      const fmt = (n) => Number(n).toFixed(1),
+        legend = () =>
+          `<div class="legend"><span><i class="swatch" style="background:#bcbcbc"></i>Ally</span><span><i class="swatch" style="background:#d66b6b"></i>Enemy origin</span><span>
+    <i class="swatch"
+       style="
+           background:rgba(214,107,107,.25);
+           border:1px dashed #d66b6b;
+       ">
+    </i>
+    Enemy capacity
+</span><span><i class="swatch" style="background:#6ba58a"></i>2×2 resource origin</span><span><i class="swatch" style="background:#d2ad69"></i>Defender</span></div>`;
+      function draw(el, a, opt = {}) {
+        let z = analyze(a, opt.metric, opt.interiorMode),
+          B = z.B,
+          pad = opt.enemy ? 3 : 1,
+          v = [B.x - pad, B.y - pad, z.w + 2 * pad, z.h + 2 * pad];
+        if (opt.calculateEnemyCapacity || opt.enemyCapacity) {
+          z.enemyCapacity = getEnemyCapacity(a, z.enemies, opt.interiorMode);
+        }
+        if (opt.view === "canvas" && opt.canvas)
+          v = [opt.canvas.x, opt.canvas.y, opt.canvas.cols, opt.canvas.rows];
+        if (opt.view === "fit") v = [B.x - 1, B.y - 1, z.w + 2, z.h + 2];
+        if (opt.view === "analysis") v = [B.x - 3, B.y - 3, z.w + 6, z.h + 6];
+        if (opt.fixed) {
+          let k = opt.fixed;
+          v = [B.x - (k - z.w) / 2, B.y - (k - z.h) / 2, k, k];
+        }
+        let s = `<svg xmlns="http://www.w3.org/2000/svg" class="map" viewBox="${v.join(" ")}" role="img" aria-label="Sanctuary formation map"><rect x="${v[0]}" y="${v[1]}" width="${v[2]}" height="${v[3]}" fill="#111"/><defs><pattern id="grid-${el.id}" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0H0V1" fill="none" stroke="#333" stroke-width=".035"/></pattern></defs>`;
+        if (opt.grid !== false)
+          s += `<rect x="${v[0]}" y="${v[1]}" width="${v[2]}" height="${v[3]}" fill="url(#grid-${el.id})"/>`;
+        if (opt.resource)
+          for (let p of z.resources)
+            s += `<circle cx="${p.x + 1}" cy="${p.y + 1}" r=".19" fill="#6ba58a"/>`;
+        if (opt.enemyCapacity && z.enemyCapacity) {
+          for (const p of z.enemyCapacity.placements) {
+            s += `
+            <rect
+                x="${p.x + 0.07}"
+                y="${p.y + 0.07}"
+                width="2.86"
+                height="2.86"
+                rx=".12"
+                fill="#d66b6b"
+                fill-opacity=".25"
+                stroke="#d66b6b"
+                stroke-width=".1"
+                stroke-dasharray=".3 .2"
+                pointer-events="none"
+            />
+        `;
+          }
+        }
+        if (opt.enemy)
+          for (let p of z.enemies) {
+            if (opt.categories && !opt.categories[p.category]) continue;
+            const color = opt.categories
+              ? { enclosed: "#d66b6b", open: "#d2ad69", external: "#888" }[
+                  p.category
+                ]
+              : "#d66b6b";
+            s += `<rect x="${p.x + 1.28}" y="${p.y + 1.28}" width=".44" height=".44" fill="${color}" pointer-events="none"/>`;
+          }
+        let sel = a.find((p) => p.id === opt.selected && p.active);
+        for (let p of a) {
+          let fill = p.hub ? "#d2ad69" : "#bcbcbc";
+          if (sel && opt.heat && !p.hub)
+            fill = `hsl(210 12% ${Math.round(85 - (55 * dist(sel, p, opt.metric)) / Math.max(1, z.max))}%)`;
+          s += `<g data-id="${p.id}" style="cursor:${opt.click ? "pointer" : "default"}"><rect x="${p.x + 0.07}" y="${p.y + 0.07}" width="2.86" height="2.86" rx=".12" fill="${p.active ? fill : "transparent"}" stroke="${sel === p ? "#fff" : p.active ? "#555" : "#d66b6b"}" stroke-width="${sel === p ? 0.18 : 0.08}" ${p.active ? "" : 'stroke-dasharray=".3 .2"'}/><title>Member ${p.id}${sel ? " · " + fmt(dist(sel, p, opt.metric)) + " tiles" : ""}</title>${opt.ids ? `<text x="${p.x + 1.5}" y="${p.y + 1.8}" font-size=".8" text-anchor="middle" fill="${p.active ? "#111" : "#eee"}">${p.id}</text>` : ""}</g>`;
+        }
+        el.innerHTML = s + "</svg>" + (opt.legend ? legend() : "");
+        let svg = el.querySelector("svg");
+        if (opt.click)
+          svg.addEventListener("click", (e) => {
+            let pt = svg.createSVGPoint();
+            pt.x = e.clientX;
+            pt.y = e.clientY;
+            let q = pt.matrixTransform(svg.getScreenCTM().inverse());
+            opt.click(
+              Number(e.target.closest("[data-id]")?.dataset.id) || 0,
+              Math.floor(q.x),
+              Math.floor(q.y),
+            );
+          });
+        return z;
+      }
+      function stats(el, items) {
+        el.innerHTML =
+          '<div class="stats">' +
+          items
+            .map(
+              ([k, v]) =>
+                `<div><div class="stat">${v}</div><small>${k}</small></div>`,
+            )
+            .join("") +
+          "</div>";
+      }
+      function table(el, headers, rows) {
+        el.innerHTML =
+          "<table><thead><tr>" +
+          headers.map((x) => `<th>${x}</th>`).join("") +
+          "</tr></thead><tbody>" +
+          rows
+            .map(
+              (r) => "<tr>" + r.map((x) => `<td>${x}</td>`).join("") + "</tr>",
+            )
+            .join("") +
+          "</tbody></table>";
+      }
+      const presets = [
+        ["Rectangle", layout(100, "rectangle", 0, 20)],
+        ["Compact square", layout(100, "square", 0)],
+        ["Rounded", layout(100, "rounded", 0)],
+        ["Clustered", layout()],
+        ["Uniform 1", layout(100, "square", 1)],
+        ["Uniform 2", layout(100, "square", 2)],
+        ["Single line", layout(100, "line", 0)],
+      ];
+      function cards(el, items, fixed) {
+        el.innerHTML = items
+          .map(
+            ([n], i) =>
+              `<div class="panel"><h3>${n}</h3><div id="${el.id}-${i}"></div></div>`,
+          )
+          .join("");
+        items.forEach(([n, a], i) =>
+          draw($(`${el.id}-${i}`), a, { fixed, grid: false }),
+        );
+      }
+      draw($("overviewMap"), layout(), { resource: true, legend: true });
+      cards($("formationCards"), presets.slice(0, 3), 64);
+      function compare() {
+        table(
+          $("comparison"),
+          [
+            "Formation",
+            "Footprint",
+            "Perimeter",
+            "Enemy origins",
+            "Mean distance",
+            "Max distance",
+          ],
+          presets.map(([n, a]) => {
+            let z = analyze(a, $("compareMetric").value);
+            return [
+              n,
+              `${z.w} × ${z.h}`,
+              z.perimeter,
+              z.enemies.length,
+              fmt(z.avg),
+              fmt(z.max),
+            ];
+          }),
+        );
+      }
+      $("compareMetric").onchange = compare;
+      compare();
+      $("gapCards").innerHTML = [1, 2, 3]
+        .map(
+          (g) =>
+            `<div class="panel"><h3>${g}-tile gap</h3><div id="gap${g}"></div><small>${g === 3 ? "Enemy fits" : "Enemy excluded"}</small></div>`,
+        )
+        .join("");
+      [1, 2, 3].forEach((g) =>
+        draw($("gap" + g), layout(4, "square", g), {
+          enemy: true,
+          resource: true,
+          fixed: 15,
+        }),
+      );
+      cards($("spacingCards"), presets.slice(3, 6), 50);
+      table(
+        $("spacingTable"),
+        [
+          "Formation",
+          "Free tiles",
+          "2×2 origins",
+          "2×2 packing",
+          "Internal enemy origins",
+        ],
+        presets.slice(3, 6).map(([n, a]) => {
+          let z = analyze(a);
+          return [n, z.free, z.resources.length, z.capacity, z.internal];
+        }),
+      );
+      let rein = layout(),
+        rs = 45;
+      [1, 10, 23, 28, 45, 56, 73, 78, 91, 100].forEach(
+        (i) => (rein[i - 1].hub = true),
+      );
+      function renderRein() {
+        let m = $("reinMetric").value,
+          z = draw($("reinMap"), rein, {
+            metric: m,
+            selected: rs,
+            heat: true,
+            legend: true,
+            click: (id) => {
+              if (id) {
+                rs = id;
+                renderRein();
+              }
+            },
+          }),
+          p = rein[rs - 1];
+        stats($("reinStats"), [
+          ["Selected member", rs],
+          [
+            "Nearest hub",
+            fmt(
+              Math.min(...rein.filter((p) => p.hub).map((q) => dist(p, q, m))),
+            ),
+          ],
+          [
+            "Mean to allies",
+            fmt(
+              rein
+                .filter((q) => q !== p)
+                .reduce((s, q) => s + dist(p, q, m), 0) / 99,
+            ),
+          ],
+          ["Alliance mean", fmt(z.avg)],
+        ]);
+      }
+      $("reinMetric").onchange = renderRein;
+      renderRein();
+      let def = layout();
+      function renderDef() {
+        let z = draw($("defMap"), def, {
+          enemy: $("defEnemy").checked,
+          enemyCapacity: $("defCapacity").checked,
+          calculateEnemyCapacity: true,
+          legend: true,
+
+          click: (id) => {
+            if (id) {
+              def[id - 1].active = !def[id - 1].active;
+
+              renderDef();
+            }
+          },
+        });
+
+        stats($("defStats"), [
+          ["Active members", z.live.length],
+          ["Internal enemy origins", z.internal],
+          ["Internal enemy capacity", formatEnemyCapacity(z.enemyCapacity)],
+          ["Capacity status", enemyCapacityStatus(z.enemyCapacity)],
+          ["All enemy origins", z.enemies.length],
+        ]);
+      }
+      $("defReset").onclick = () => {
+        def = layout();
+        renderDef();
+      };
+      $("defEnemy").onchange = renderDef;
+      $("defCapacity").onchange = renderDef;
+      renderDef();
+      let plan,
+        planCanvas = null,
+        originalPlan = null,
+        selected = 1;
+      function derivedCanvas(a) {
+        const b = bounds(a);
+        return { x: b.x, y: b.y, cols: b.r - b.x, rows: b.b - b.y };
+      }
+      function copyPlan(a) {
+        return a.map((p) => ({ ...p }));
+      }
+      function syncCustom() {
+        const custom = $("shape").value === "custom";
+        for (const k of ["count", "cols", "gap", "cluster"]) {
+          $(k).disabled = custom;
+          $(k).closest("label").hidden = custom && k !== "count";
+        }
+        if (custom) $("count").value = plan.length;
+      }
+
+      const fields = [
+        "count",
+        "shape",
+        "cols",
+        "gap",
+        "cluster",
+        "metric",
+        "mode",
+        "enemy",
+        "enemyCapacity",
+        "resource",
+        "heat",
+        "ids",
+        "grid",
+        "planView",
+        "interiorMode",
+        "showEnclosed",
+        "showOpen",
+        "showExternal",
+        "planZoom",
+      ];
+      function config() {
+        return Object.fromEntries(
+          fields.map((k) => [
+            k,
+            $(k).type === "checkbox" ? $(k).checked : $(k).value,
+          ]),
+        );
+      }
+      function rebuild() {
+        let c = config();
+        if (c.shape === "custom") {
+          syncCustom();
+          renderPlan();
+          return;
+        }
+        for (let k of ["count", "cols", "gap", "cluster"]) {
+          $(k).value = Math.max(
+            +$(k).min,
+            Math.min(+$(k).max, Math.round(Number(c[k]) || +$(k).min)),
+          );
+        }
+        c = config();
+        plan = layout(+c.count, c.shape, +c.gap, +c.cols, +c.cluster);
+        planCanvas = derivedCanvas(plan);
+        originalPlan = copyPlan(plan);
+        selected = 1;
+        renderPlan();
+      }
+      function renderPlan() {
+        syncCustom();
+        let c = config(),
+          z = draw($("planMap"), plan, {
+            metric: c.metric,
+            canvas: planCanvas,
+            view: c.planView,
+            interiorMode: c.interiorMode,
+            categories: {
+              enclosed: c.showEnclosed,
+              open: c.showOpen,
+              external: c.showExternal,
+            },
+            enemy: c.enemy,
+            enemyCapacity: c.enemyCapacity,
+            calculateEnemyCapacity: true,
+            resource: c.resource,
+            heat: c.heat,
+            ids: c.ids,
+            grid: c.grid,
+            selected,
+            legend: true,
+            click: (id, x, y) => {
+              let p = plan.find((p) => p.id === id);
+              if (c.mode === "move") {
+                if (p) {
+                  selected = id;
+                } else {
+                  let q = plan.find((p) => p.id === selected);
+                  if (
+                    q &&
+                    Math.abs(x) <= 650 &&
+                    Math.abs(y) <= 650 &&
+                    (c.shape !== "custom" ||
+                      (x >= planCanvas.x &&
+                        y >= planCanvas.y &&
+                        x + 3 <= planCanvas.x + planCanvas.cols &&
+                        y + 3 <= planCanvas.y + planCanvas.rows)) &&
+                    !plan.some(
+                      (p) =>
+                        p !== q &&
+                        Math.abs(p.x - x) < 3 &&
+                        Math.abs(p.y - y) < 3,
+                    )
+                  ) {
+                    q.x = x;
+                    q.y = y;
+                    if (c.shape !== "custom") planCanvas = derivedCanvas(plan);
+                    $("status").textContent = "Member moved.";
+                  } else
+                    $("status").textContent =
+                      "Invalid or overlapping placement.";
+                }
+              } else if (p) {
+                selected = id;
+                if (c.mode === "vacancy") p.active = !p.active;
+                if (c.mode === "hub") p.hub = !p.hub;
+              }
+              renderPlan();
+            },
+          });
+        const svg = $("planMap").querySelector("svg");
+        svg.style.width = `${Number(c.planZoom || 1) * 100}%`;
+        svg.style.maxHeight = "none";
+        const legendEl = $("planMap").querySelector(".legend");
+        if (legendEl)
+          legendEl.innerHTML =
+            '<span>Gray: ally</span><span style="color:#d66b6b">Red: enclosed / selected capacity</span><span style="color:#d2ad69">Gold dots: open interior</span><span>Gray dots: external</span><span style="color:#6ba58a">Green: resources</span>';
+        const capacities = Object.fromEntries(
+          Object.entries(z.groups).map(([k, ps]) => [
+            k,
+            getEnemyCapacity(
+              plan,
+              ps.map((p) => ({ ...p, inside: true })),
+              c.interiorMode + ":" + k,
+            ),
+          ]),
+        );
+        let p = plan.find((p) => p.id === selected && p.active),
+          nearest =
+            p && z.enemies.length
+              ? z.enemies.reduce(
+                  (min, q) => Math.min(min, dist(p, q, c.metric)),
+                  Infinity,
+                )
+              : null;
+        $("planStats").innerHTML = [
+          "Geometry",
+          "Enemy exposure",
+          "Enemy capacity (independent maxima)",
+          "Reinforcement & resources",
+        ]
+          .map((t, i) => `<h3>${t}</h3><div id="planGroup${i}"></div>`)
+          .join("");
+        stats($("planGroup0"), [
+          ["Active members", z.live.length],
+          ["Footprint", `${z.w} × ${z.h}`],
+          ["Free tiles", z.free],
+          ["Bounding perimeter", z.perimeter],
+          ["Canvas", `${planCanvas.cols} × ${planCanvas.rows}`],
+        ]);
+        stats($("planGroup1"), [
+          ["Enclosed origins", z.groups.enclosed.length],
+          ["Open interior origins", z.groups.open.length],
+          ["External origins", z.groups.external.length],
+          ["Internal enemy origins (selected mode)", z.internal],
+          ["All enemy origins", z.enemies.length],
+        ]);
+        stats($("planGroup2"), [
+          ["Selected interior capacity", formatEnemyCapacity(z.enemyCapacity)],
+          ["Capacity status", enemyCapacityStatus(z.enemyCapacity)],
+          ...Object.entries(capacities).map(([k, v]) => [
+            k + " capacity",
+            formatEnemyCapacity(v),
+          ]),
+        ]);
+        stats($("planGroup3"), [
+          ["Mean allied distance", fmt(z.avg)],
+          ["Max allied distance", fmt(z.max)],
+          ["2×2 resource origins", z.resources.length],
+          ["2×2 packing", z.capacity],
+          ["Selected member", selected],
+          ["Nearest enemy origin", nearest === null ? "—" : fmt(nearest)],
+        ]);
+      }
+      fields.forEach(
+        (k) =>
+          ($(k).onchange = [
+            "count",
+            "shape",
+            "cols",
+            "gap",
+            "cluster",
+          ].includes(k)
+            ? rebuild
+            : renderPlan),
+      );
+      $("reset").onclick = () => {
+        if ($("shape").value === "custom") {
+          plan = copyPlan(originalPlan);
+          selected = plan[0].id;
+          renderPlan();
+        } else rebuild();
+      };
+      rebuild();
+      function payload() {
+        return {
+          version: 2,
+          source: $("shape").value === "custom" ? "custom" : "planner",
+          canvas: { ...planCanvas },
+          config: config(),
+          plan: copyPlan(plan),
+          selected,
+        };
+      }
+      function load(d) {
+        if (
+          !d ||
+          !Array.isArray(d.plan) ||
+          d.plan.length < 1 ||
+          d.plan.length > 100 ||
+          !d.plan.every(
+            (p) =>
+              Number.isInteger(p.x) &&
+              Number.isInteger(p.y) &&
+              Math.abs(p.x) <= 650 &&
+              Math.abs(p.y) <= 650 &&
+              Number.isInteger(p.id) &&
+              typeof p.active === "boolean" &&
+              typeof p.hub === "boolean",
+          ) ||
+          new Set(d.plan.map((p) => p.id)).size !== d.plan.length ||
+          d.plan.some((p, i) =>
+            d.plan
+              .slice(i + 1)
+              .some((q) => Math.abs(p.x - q.x) < 3 && Math.abs(p.y - q.y) < 3),
+          )
+        )
+          throw Error("Invalid formation");
+        const canvas = d.canvas
+          ? {
+              x: d.canvas.x ?? 0,
+              y: d.canvas.y ?? 0,
+              rows: d.canvas.rows,
+              cols: d.canvas.cols,
+            }
+          : derivedCanvas(d.plan);
+        if (
+          !Object.values(canvas).every(Number.isInteger) ||
+          canvas.rows < 3 ||
+          canvas.cols < 3 ||
+          canvas.rows > 1303 ||
+          canvas.cols > 1303 ||
+          d.plan.some(
+            (p) =>
+              p.x < canvas.x ||
+              p.y < canvas.y ||
+              p.x + 3 > canvas.x + canvas.cols ||
+              p.y + 3 > canvas.y + canvas.rows,
+          )
+        )
+          throw Error("Invalid canvas");
+        for (let k of fields) {
+          let v = d.config?.[k];
+          if (v !== undefined) {
+            if ($(k).type === "checkbox") $(k).checked = !!v;
+            else $(k).value = v;
+          }
+        }
+        plan = copyPlan(d.plan);
+        planCanvas = canvas;
+        originalPlan = copyPlan(plan);
+        $("shape").value = "custom";
+        $("planView").value = d.config?.planView || "canvas";
+        $("interiorMode").value = d.config?.interiorMode || "sanctuary";
+        selected = plan.some((p) => p.id === d.selected)
+          ? d.selected
+          : plan[0].id;
+        renderPlan();
+        tab("planner");
+      }
+      function download(blob, name) {
+        let u = URL.createObjectURL(blob),
+          a = document.createElement("a");
+        a.href = u;
+        a.download = name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(u), 1000);
+      }
+      $("json").onclick = () =>
+        download(
+          new Blob([JSON.stringify(payload(), null, 2)], {
+            type: "application/json",
+          }),
+          "formation.json",
+        );
+      $("import").onclick = () => $("file").click();
+      $("file").onchange = async () => {
+        try {
+          load(JSON.parse(await $("file").files[0].text()));
+          $("status").textContent = "Formation imported.";
+        } catch (e) {
+          $("status").textContent = "Import failed: " + e.message;
+        }
+        $("file").value = "";
+      };
+      $("share").onclick = async () => {
+        let u = new URL(location.href);
+        u.hash = "plan=" + encodeURIComponent(JSON.stringify(payload()));
+        try {
+          await navigator.clipboard.writeText(u.href);
+          $("status").textContent =
+            "Share URL copied. Anyone with it can view this layout.";
+        } catch {
+          prompt("Copy this URL", u.href);
+        }
+      };
+      function exportPNG(svg, filename, statusEl) {
+        let copy = svg.cloneNode(true),
+          v = svg.viewBox.baseVal,
+          w = 1600,
+          h = Math.max(1, Math.round((w * v.height) / v.width));
+        copy.removeAttribute("style");
+        copy.querySelector("#freeGhost")?.remove();
+        copy.setAttribute("width", w);
+        copy.setAttribute("height", h);
+        let u = URL.createObjectURL(
+            new Blob([new XMLSerializer().serializeToString(copy)], {
+              type: "image/svg+xml;charset=utf-8",
+            }),
+          ),
+          img = new Image();
+        img.onload = () => {
+          let c = document.createElement("canvas");
+          c.width = w;
+          c.height = h;
+          c.getContext("2d").drawImage(img, 0, 0);
+          c.toBlob((b) => {
+            if (b) download(b, filename);
+          });
+          URL.revokeObjectURL(u);
+        };
+        img.onerror = () => {
+          statusEl.textContent = "Image export failed.";
+          URL.revokeObjectURL(u);
+        };
+        img.src = u;
+      }
+      $("export").onclick = () =>
+        exportPNG(
+          $("planMap").querySelector("svg"),
+          "formation.png",
+          $("status"),
+        );
+      if (location.hash.startsWith("#plan=")) {
+        try {
+          load(JSON.parse(decodeURIComponent(location.hash.slice(6))));
+        } catch (e) {
+          $("status").textContent = "Invalid shared configuration.";
+          tab("planner");
+        }
+      }
+      // Freeform editor: no calls to analyze() while editing.
+      const glyphs = {
+        A: "010/101/111/101/101",
+        B: "110/101/110/101/110",
+        C: "111/100/100/100/111",
+        D: "110/101/101/101/110",
+        E: "111/100/110/100/111",
+        F: "111/100/110/100/100",
+        G: "111/100/101/101/111",
+        H: "101/101/111/101/101",
+        I: "111/010/010/010/111",
+        J: "001/001/001/101/111",
+        K: "101/101/110/101/101",
+        L: "100/100/100/100/111",
+        M: "10001/11011/10101/10001/10001",
+        N: "1001/1101/1011/1001/1001",
+        O: "111/101/101/101/111",
+        P: "110/101/110/100/100",
+        Q: "111/101/101/111/001",
+        R: "110/101/110/101/101",
+        S: "111/100/111/001/111",
+        T: "111/010/010/010/010",
+        U: "101/101/101/101/111",
+        V: "101/101/101/101/010",
+        W: "10001/10001/10101/10101/01010",
+        X: "101/101/010/101/101",
+        Y: "101/101/010/010/010",
+        Z: "111/001/010/100/111",
+        0: "111/101/101/101/111",
+        1: "010/110/010/010/111",
+        2: "111/001/111/100/111",
+        3: "111/001/111/001/111",
+        4: "101/101/111/001/001",
+        5: "111/100/111/001/111",
+        6: "111/100/111/101/111",
+        7: "111/001/010/010/010",
+        8: "111/101/111/101/111",
+        9: "111/101/111/001/111",
+        " ": "0/0/0/0/0",
+      };
+      let free = { rows: 50, cols: 60, plan: [] },
+        undoFree = [],
+        redoFree = [],
+        freeSelected = null,
+        stamp = null,
+        choices = [],
+        hover = null;
+      const clone = (x) => JSON.parse(JSON.stringify(x));
+      const freeMessage = (s) => ($("freeStatus").textContent = s);
+      function commitFree(next) {
+        undoFree.push(clone(free));
+        if (undoFree.length > 80) undoFree.shift();
+        redoFree = [];
+        free = next;
+        freeSelected = null;
+        stamp = null;
+        choices = [];
+        hover = null;
+        renderFree();
+      }
+      function fitsFree(
+        points,
+        existing = free.plan,
+        rows = free.rows,
+        cols = free.cols,
+      ) {
+        return points.every(
+          (p, i) =>
+            Number.isInteger(p.x) &&
+            Number.isInteger(p.y) &&
+            p.x >= 0 &&
+            p.y >= 0 &&
+            p.x + 3 <= cols &&
+            p.y + 3 <= rows &&
+            ![...existing, ...points.slice(0, i)].some(
+              (q) => Math.abs(p.x - q.x) < 3 && Math.abs(p.y - q.y) < 3,
+            ),
+        );
+      }
+      function freeAdd(points) {
+        if (free.plan.length + points.length > 100 || !fitsFree(points)) {
+          freeMessage(
+            "Placement overlaps, exceeds the canvas or exceeds 100 members.",
+          );
+          return;
+        }
+        let id = Math.max(0, ...free.plan.map((p) => p.id));
+        commitFree({
+          ...free,
+          plan: [
+            ...free.plan,
+            ...points.map((p) => ({
+              ...p,
+              id: ++id,
+              active: true,
+              hub: false,
+            })),
+          ],
+        });
+        freeMessage("Placement added.");
+      }
+      function generateTextCandidates({
+        text,
+        members,
+        rows,
+        cols,
+        gap,
+        style,
+        allocation,
+        decoration,
+      }) {
+        text = text.trim().toUpperCase();
+        if (!text || [...text].some((c) => !glyphs[c]))
+          throw Error("Use A–Z, 0–9 and spaces.");
+        const pitch = 3 + gap,
+          out = [],
+          seen = new Set();
+        // Vary each glyph's row/column replication and fill near the skeleton.
+        for (let sx = 1; sx <= 4; sx++)
+          for (let sy = 1; sy <= 4; sy++)
+            for (let phase = 0; phase < 4; phase++) {
+              let base = [],
+                extra = [],
+                offset = 0;
+              for (const c of text) {
+                let g = glyphs[c].split("/"),
+                  w = g[0].length * sx,
+                  h = 5 * sy;
+                let cells = [];
+                for (let y = 0; y < h; y++)
+                  for (let x = 0; x < w; x++)
+                    if (g[Math.floor(y / sy)][Math.floor(x / sx)] === "1")
+                      cells.push({ x, y });
+                // Skeleton uses one cell per original pixel; expansion stays within its scaled stroke.
+                for (let y = 0; y < 5; y++)
+                  for (let x = 0; x < g[0].length; x++)
+                    if (g[y][x] === "1") {
+                      let px = x * sx + Math.floor((sx - 1) / 2),
+                        py = y * sy + Math.floor((sy - 1) / 2);
+                      base.push({ x: offset + px, y: py });
+                    }
+                // Use the full scaled bitmap as the baseline, then thicken only along exterior edges.
+                base = base.filter((p) => p.x < offset);
+                base.push(...cells.map((p) => ({ x: p.x + offset, y: p.y })));
+                let occupied = new Set(cells.map((p) => key(p.x, p.y)));
+                for (let y = 0; y < h; y++)
+                  for (let x = 0; x < w; x++)
+                    if (!occupied.has(key(x, y))) {
+                      let neighbors = [
+                        [1, 0],
+                        [-1, 0],
+                        [0, 1],
+                        [0, -1],
+                      ].filter(([dx, dy]) =>
+                        occupied.has(key(x + dx, y + dy)),
+                      ).length;
+                      // Avoid filling enclosed counters or narrow gaps between strokes.
+                      if (
+                        neighbors === 1 &&
+                        (x === 0 || x === w - 1 || y === 0 || y === h - 1)
+                      )
+                        extra.push({
+                          x: offset + x,
+                          y,
+                          rank: (x + y + phase) % 4,
+                        });
+                    }
+                offset += w + Math.max(1, sx);
+              }
+              if (base.length > members) {
+                // Thin scaled strokes by removing edge pixels, preserving at least one
+                // pixel in each original filled block and avoiding disconnected strokes.
+                if (allocation === "min" || base.length > members * 1.6)
+                  continue;
+                let occupied = new Set(base.map((p) => key(p.x, p.y)));
+                let removable = base.filter((p) => {
+                  let n = [
+                    [1, 0],
+                    [-1, 0],
+                    [0, 1],
+                    [0, -1],
+                  ].filter(([dx, dy]) =>
+                    occupied.has(key(p.x + dx, p.y + dy)),
+                  ).length;
+                  return n === 2;
+                });
+                removable.sort(
+                  (a, b) =>
+                    ((a.x + a.y + phase) % 4) - ((b.x + b.y + phase) % 4) ||
+                    a.y - b.y ||
+                    a.x - b.x,
+                );
+                for (const p of removable) {
+                  if (base.length <= members) break;
+                  let n = [
+                    [1, 0],
+                    [-1, 0],
+                    [0, 1],
+                    [0, -1],
+                  ].filter(([dx, dy]) =>
+                    occupied.has(key(p.x + dx, p.y + dy)),
+                  ).length;
+                  if (n !== 2) continue;
+                  occupied.delete(key(p.x, p.y));
+                  base = base.filter((q) => q !== p);
+                }
+                if (base.length > members) continue;
+              }
+              extra.sort((a, b) => a.rank - b.rank || a.y - b.y || a.x - b.x);
+              let p = base.slice();
+              if (allocation !== "min")
+                p.push(...extra.slice(0, members - p.length));
+              if (
+                decoration === "underline" &&
+                allocation !== "min" &&
+                p.length < members
+              ) {
+                let width = Math.max(...p.map((q) => q.x)) + 1;
+                let missing = members - p.length;
+                for (let i = 0; i < missing; i++)
+                  p.push({
+                    x: i % width,
+                    y: 5 * sy + 1 + Math.floor(i / width),
+                  });
+              }
+              let minX = Math.min(...p.map((q) => q.x)),
+                minY = Math.min(...p.map((q) => q.y));
+              p = p.map((q) => ({
+                x: (q.x - minX) * pitch,
+                y: (q.y - minY) * pitch,
+              }));
+              let width = Math.max(...p.map((q) => q.x)) + 3,
+                height = Math.max(...p.map((q) => q.y)) + 3;
+              if (width > cols || height > rows) continue;
+              let signature = p
+                .map((q) => key(q.x, q.y))
+                .sort()
+                .join(";");
+              if (seen.has(signature)) continue;
+              seen.add(signature);
+              let shapePenalty =
+                style === "wide"
+                  ? Math.abs(sx / sy - 2)
+                  : style === "tall"
+                    ? Math.abs(sy / sx - 2)
+                    : style === "bold"
+                      ? Math.abs(sx - sy) + 1 / (sx * sy)
+                      : Math.abs(sx - sy);
+              out.push({
+                placements: p,
+                width,
+                height,
+                members: p.length,
+                exact: p.length === members,
+                score:
+                  (allocation === "min" ? p.length : members - p.length) * 100 +
+                  shapePenalty * 4 +
+                  (p.length - base.length) * 0.15,
+              });
+            }
+        return out.sort((a, b) => a.score - b.score).slice(0, 3);
+      }
+      function freePayload() {
+        return {
+          version: 2,
+          source: "freeform",
+          canvas: { x: 0, y: 0, rows: free.rows, cols: free.cols },
+          plan: clone(free.plan),
+          selected: free.plan[0]?.id || 1,
+        };
+      }
+      function loadFreeform(d) {
+        if (
+          !d ||
+          !Array.isArray(d.plan) ||
+          d.plan.length > 100 ||
+          !d.plan.every(
+            (p) =>
+              p &&
+              Number.isInteger(p.x) &&
+              Number.isInteger(p.y) &&
+              Math.abs(p.x) <= 650 &&
+              Math.abs(p.y) <= 650 &&
+              typeof p.active === "boolean" &&
+              typeof p.hub === "boolean",
+          )
+        )
+          throw Error("Invalid formation");
+        let plan = d.plan
+          .filter((p) => p.active)
+          .map((p, i) => ({ ...p, id: i + 1 }));
+        let x = d.canvas?.x ?? Math.min(0, ...plan.map((p) => p.x)),
+          y = d.canvas?.y ?? Math.min(0, ...plan.map((p) => p.y));
+        plan = plan.map((p) => ({ ...p, x: p.x - x, y: p.y - y }));
+        let cols = d.canvas?.cols ?? Math.max(50, ...plan.map((p) => p.x + 3)),
+          rows = d.canvas?.rows ?? Math.max(50, ...plan.map((p) => p.y + 3));
+        if (
+          !Number.isInteger(rows) ||
+          !Number.isInteger(cols) ||
+          rows < 3 ||
+          cols < 3 ||
+          rows > 150 ||
+          cols > 150 ||
+          !fitsFree(plan, [], rows, cols)
+        )
+          throw Error(
+            "Formation does not fit the freeform canvas (maximum 150 × 150).",
+          );
+        commitFree({ rows, cols, plan });
+        tab("freeform");
+        freeMessage("Formation imported. Vacancies are omitted.");
+      }
+      function renderFree() {
+        $("freeRows").value = free.rows;
+        $("freeCols").value = free.cols;
+        let el = $("freeMap");
+        el.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="map" style="max-height:none;width:${Number($("freeZoom").value) * 100}%" viewBox="0 0 ${free.cols} ${free.rows}" aria-label="Freeform canvas"><rect width="${free.cols}" height="${free.rows}" fill="#111"/><defs><pattern id="freeGrid" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0H0V1" fill="none" stroke="#444" stroke-width=".035"/></pattern></defs>${$("freeGridToggle").checked ? `<rect width="${free.cols}" height="${free.rows}" fill="url(#freeGrid)"/>` : ""}${free.plan.map((p) => `<g><rect x="${p.x + 0.07}" y="${p.y + 0.07}" width="2.86" height="2.86" rx=".12" fill="${p.hub ? "#d2ad69" : "#bcbcbc"}" stroke="${p.id === freeSelected ? "#fff" : "#555"}" stroke-width="${p.id === freeSelected ? 0.18 : 0.08}"/>${$("freeIds").checked ? `<text x="${p.x + 1.5}" y="${p.y + 1.8}" font-size=".8" text-anchor="middle" fill="#111">${p.id}</text>` : ""}</g>`).join("")}<g id="freeGhost" pointer-events="none"/></svg>`;
+        let svg = el.querySelector("svg");
+        function coords(e) {
+          let p = svg.createSVGPoint();
+          p.x = e.clientX;
+          p.y = e.clientY;
+          let q = p.matrixTransform(svg.getScreenCTM().inverse());
+          return { x: Math.floor(q.x), y: Math.floor(q.y) };
+        }
+        function preview(q) {
+          let mode = $("freeMode").value,
+            moving = mode === "move" && freeSelected !== null,
+            p = stamp
+              ? stamp.placements.map((p) => ({ x: p.x + q.x, y: p.y + q.y }))
+              : mode === "place" || moving
+                ? [q]
+                : [];
+          let ok =
+            fitsFree(
+              p,
+              free.plan.filter((p) => !moving || p.id !== freeSelected),
+            ) &&
+            (moving || free.plan.length + p.length <= 100);
+          svg.querySelector("#freeGhost").innerHTML = p
+            .map(
+              (p) =>
+                `<rect x="${p.x}" y="${p.y}" width="3" height="3" fill="${ok ? "#6ba58a" : "#d66b6b"}" fill-opacity=".3" stroke="${ok ? "#6ba58a" : "#d66b6b"}" stroke-width=".1"/>`,
+            )
+            .join("");
+        }
+        svg.onpointermove = (e) => preview(coords(e));
+        svg.onpointerleave = () =>
+          (svg.querySelector("#freeGhost").innerHTML = "");
+        svg.onclick = (e) => {
+          let q = coords(e),
+            p = free.plan.find(
+              (p) => q.x >= p.x && q.x < p.x + 3 && q.y >= p.y && q.y < p.y + 3,
+            ),
+            mode = $("freeMode").value;
+          if (stamp) {
+            freeAdd(
+              stamp.placements.map((p) => ({ x: p.x + q.x, y: p.y + q.y })),
+            );
+            return;
+          }
+          if (mode === "place") freeAdd([q]);
+          else if (mode === "remove" && p)
+            commitFree({ ...free, plan: free.plan.filter((v) => v !== p) });
+          else if (mode === "hub" && p)
+            commitFree({
+              ...free,
+              plan: free.plan.map((v) => (v === p ? { ...v, hub: !v.hub } : v)),
+            });
+          else if (mode === "move") {
+            if (freeSelected === null && p) {
+              freeSelected = p.id;
+              renderFree();
+            } else if (freeSelected !== null) {
+              if (
+                fitsFree(
+                  [q],
+                  free.plan.filter((v) => v.id !== freeSelected),
+                )
+              )
+                commitFree({
+                  ...free,
+                  plan: free.plan.map((v) =>
+                    v.id === freeSelected ? { ...v, ...q } : v,
+                  ),
+                });
+              else freeMessage("Invalid move.");
+            }
+          }
+        };
+        stats($("freeStats"), [
+          ["Members", `${free.plan.length}/100`],
+          ["Available", 100 - free.plan.length],
+          ["Occupied tiles", free.plan.length * 9],
+          ["Free canvas tiles", free.rows * free.cols - free.plan.length * 9],
+        ]);
+        $("freeUndo").disabled = !undoFree.length;
+        $("freeRedo").disabled = !redoFree.length;
+        $("freeChoices").innerHTML = choices
+          .map(
+            (c, i) =>
+              `<button data-choice="${i}" class="${stamp === c ? "active" : ""}">${c.members} members · ${c.width} × ${c.height}${c.exact ? " · Exact" : ""}<svg viewBox="0 0 ${c.width} ${c.height}" style="display:block;width:100%;height:70px">${c.placements.map((p) => `<rect x="${p.x + 0.07}" y="${p.y + 0.07}" width="2.86" height="2.86" fill="#aaa"/>`).join("")}</svg></button>`,
+          )
+          .join("");
+        $("freeChoices")
+          .querySelectorAll("button")
+          .forEach(
+            (b) =>
+              (b.onclick = () => {
+                stamp = choices[+b.dataset.choice];
+                freeSelected = null;
+                renderFree();
+                freeMessage("Click the canvas to place the selected text.");
+              }),
+          );
+      }
+      $("freeResize").onclick = () => {
+        let rows = +$("freeRows").value,
+          cols = +$("freeCols").value;
+        if (
+          !Number.isInteger(rows) ||
+          !Number.isInteger(cols) ||
+          rows < 3 ||
+          cols < 3 ||
+          rows > 150 ||
+          cols > 150 ||
+          !fitsFree(free.plan, [], rows, cols)
+        ) {
+          freeMessage(
+            "Invalid dimensions or existing members would be outside the canvas.",
+          );
+          return;
+        }
+        commitFree({ ...free, rows, cols });
+      };
+      $("freeGenerate").onclick = () => {
+        try {
+          let members = +$("freeBudget").value,
+            gap = +$("freeGap").value;
+          if (
+            !Number.isInteger(members) ||
+            members < 1 ||
+            members > 100 - free.plan.length ||
+            !Number.isInteger(gap) ||
+            gap < 0 ||
+            gap > 6
+          )
+            throw Error("Invalid target or gap; check available members.");
+          choices = generateTextCandidates({
+            text: $("freeText").value,
+            members,
+            rows: free.rows,
+            cols: free.cols,
+            gap,
+            style: $("freeStyle").value,
+            allocation: $("freeAllocation").value,
+            decoration: $("freeDecoration").value,
+          });
+          stamp = choices[0] || null;
+          freeSelected = null;
+          renderFree();
+          freeMessage(
+            stamp
+              ? "Select a candidate and click the canvas to place it."
+              : "No readable candidate fits the budget and canvas.",
+          );
+        } catch (e) {
+          freeMessage(e.message);
+        }
+      };
+      $("freeCancel").onclick = () => {
+        stamp = null;
+        choices = [];
+        freeSelected = null;
+        renderFree();
+      };
+      $("freeMode").onchange = () => {
+        stamp = null;
+        freeSelected = null;
+        renderFree();
+      };
+      for (const id of ["freeZoom", "freeGridToggle", "freeIds"])
+        $(id).onchange = renderFree;
+      $("freeUndo").onclick = () => {
+        if (undoFree.length) {
+          redoFree.push(clone(free));
+          free = undoFree.pop();
+          stamp = null;
+          choices = [];
+          freeSelected = null;
+          renderFree();
+        }
+      };
+      $("freeRedo").onclick = () => {
+        if (redoFree.length) {
+          undoFree.push(clone(free));
+          free = redoFree.pop();
+          stamp = null;
+          choices = [];
+          freeSelected = null;
+          renderFree();
+        }
+      };
+      $("freeClear").onclick = () => {
+        if (free.plan.length && confirm("Clear the canvas?"))
+          commitFree({ ...free, plan: [] });
+      };
+      $("freeJson").onclick = () =>
+        download(
+          new Blob([JSON.stringify(freePayload(), null, 2)], {
+            type: "application/json",
+          }),
+          "freeform.json",
+        );
+      $("freeImport").onclick = () => $("freeFile").click();
+      $("freeFile").onchange = async () => {
+        try {
+          loadFreeform(JSON.parse(await $("freeFile").files[0].text()));
+        } catch (e) {
+          freeMessage(e.message);
+        } finally {
+          $("freeFile").value = "";
+        }
+      };
+      $("freeAnalyze").onclick = () => {
+        if (!free.plan.length) {
+          freeMessage("Place at least one member first.");
+          return;
+        }
+        load({
+          ...freePayload(),
+          config: {
+            ...config(),
+            count: free.plan.length,
+            shape: "custom",
+            planView: "canvas",
+            interiorMode: "sanctuary",
+          },
+        });
+        $("status").textContent =
+          "Freeform layout loaded. Reset restores the imported layout.";
+      };
+      $("planToFree").onclick = () => {
+        try {
+          loadFreeform(payload());
+        } catch (e) {
+          $("status").textContent = e.message;
+        }
+      };
+      $("freeShare").onclick = async () => {
+        let u = new URL(location.href);
+        u.hash = "free=" + encodeURIComponent(JSON.stringify(freePayload()));
+        try {
+          await navigator.clipboard.writeText(u.href);
+          freeMessage("Share URL copied.");
+        } catch {
+          prompt("Copy this URL", u.href);
+        }
+      };
+      $("freePng").onclick = () =>
+        exportPNG(
+          $("freeMap").querySelector("svg"),
+          "freeform.png",
+          $("freeStatus"),
+        );
+      renderFree();
+      if (location.hash.startsWith("#free=")) {
+        try {
+          loadFreeform(JSON.parse(decodeURIComponent(location.hash.slice(6))));
+        } catch (e) {
+          tab("freeform");
+          freeMessage(e.message);
+        }
+      }
+    </script>
+    <footer class="copyright">
+      <p>
+        © 2026
+        <a
+          href="https://github.com/jfgp"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          jfgp</a
+        >. All rights reserved.
+      </p>
+      <p>
+        <a href="LICENSE.txt">Personal Use License</a>
+      </p>
+      <p>v1.1.0 published 2026-12-03.</p>
+      <p>Unofficial fan-made tool. Not affiliated with Last Asylum.</p>
+    </footer>
+  </body>
+</html>
