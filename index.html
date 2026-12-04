@@ -221,8 +221,8 @@
         font-size: 12px;
         color: #999;
       }
-      section[hidden] {
-        display: none;
+      [hidden] {
+        display: none !important;
       }
       a {
         color: #ddd;
@@ -258,6 +258,13 @@
       .copyright p {
         margin: 4px 0;
       }
+      .editor-bar { border: 1px solid var(--border); border-radius: 6px; padding: 10px; margin-bottom: 10px; background: #151515; }
+      .editor-bar .actions { margin: 0 0 8px; align-items: center; gap: 6px; }
+      .editor-bar button { padding: 6px 9px; font-size: 13px; }
+      .editor-bar button:disabled { opacity: .4; cursor: default; }
+      .editor-bar button.active small { color: #555; }
+      .editor-bar [data-zoom] { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
+      .editor-bar [data-help] { display: block; min-height: 1.6em; }
     </style>
   </head>
   <body>
@@ -425,7 +432,7 @@
       <section id="defense" hidden>
         <h2>Defensive positioning</h2>
         <p>
-          Click a sanctuary to remove or restore it. Red squares mark centers of
+          Use the Vacancy tool to remove or restore occupancy. Red squares mark centers of
           legal enemy landing footprints, not occupied tiles.
         </p>
         <div class="split">
@@ -518,13 +525,6 @@
                 <option value="manhattan">Manhattan</option>
                 <option value="chebyshev">Chebyshev</option>
               </select></label
-            ><label
-              >Click action<select id="mode">
-                <option value="select">Inspect distance</option>
-                <option value="vacancy">Remove / restore</option>
-                <option value="hub">Toggle defender</option>
-                <option value="move">Move sanctuary</option>
-              </select></label
             >
           </div>
           <div class="controls" style="margin-top: 12px">
@@ -542,13 +542,7 @@
                 <option value="bounds">Bounding rectangle (legacy)</option>
               </select></label
             >
-            <label
-              >Zoom<select id="planZoom">
-                <option value="1">100%</option>
-                <option value="2">200%</option>
-                <option value="3">300%</option>
-              </select></label
-            >
+            
           </div>
           <div class="actions">
             <label
@@ -601,7 +595,7 @@
             <h3>Live analysis</h3>
             <div id="planStats"></div>
             <p class="note">
-              Move mode: select a member, then click a tile for its new top-left
+              Move tool: select a member, then click a tile for its new top-left
               corner. Overlapping placements are rejected. Enemy origins are
               counted in a three-tile outer band.
             </p>
@@ -632,22 +626,8 @@
                 max="150"
                 value="60"
             /></label>
-            <label
-              >Tool<select id="freeMode">
-                <option value="place">Place</option>
-                <option value="remove">Remove</option>
-                <option value="move">Move</option>
-                <option value="hub">Toggle defender</option>
-              </select></label
-            >
-            <label
-              >Zoom<select id="freeZoom">
-                <option value="1">100%</option>
-                <option value="2">200%</option>
-                <option value="3">300%</option>
-                <option value="4">400%</option>
-              </select></label
-            >
+            
+            
           </div>
           <div class="actions">
             <button id="freeResize">Resize canvas</button
@@ -655,8 +635,6 @@
               ><input type="checkbox" id="freeGridToggle" checked /> Tile
               grid</label
             ><label><input type="checkbox" id="freeIds" /> Member IDs</label
-            ><button id="freeUndo">Undo</button
-            ><button id="freeRedo">Redo</button
             ><button id="freeClear">Clear</button>
           </div>
         </div>
@@ -684,11 +662,12 @@
                 type="number"
                 min="1"
                 max="100"
-                value="82"
+                value="100"
             /></label>
             <label
               >Style<select id="freeStyle">
                 <option value="auto">Automatic</option>
+                <option value="regular">Regular</option>
                 <option value="bold">Bold</option>
                 <option value="wide">Wide</option>
                 <option value="tall">Tall</option>
@@ -712,14 +691,28 @@
             <label
               >Decoration<select id="freeDecoration">
                 <option value="none">None</option>
-                <option value="underline">Underline / extra rows</option>
-              </select></label
-            >
+                <option value="auto">Automatic</option>
+                <option value="custom">Custom</option>
+              </select></label>
           </div>
+          <div id="decComposer" class="panel" style="margin-top:12px" hidden>
+            <div class="actions"><label><input type="checkbox" id="decTop"> Top line</label><label><input type="checkbox" id="decBottom"> Bottom line</label></div>
+            <div class="controls" id="decLines">
+              <label>Line length<select id="decLength"><option value="auto">Automatic</option><option value="short">Short</option><option value="normal">Text width</option><option value="extended">Extended</option></select></label>
+              <label>Thickness<select id="decThickness"><option value="auto">Automatic</option><option value="1">Single row</option><option value="2">Double row</option></select></label>
+            </div>
+            <div class="controls">
+              <label>Flanking symbols<select id="decFlank"><option value="none">None</option><option value="x">Cross (x)</option><option value="plus">Plus (+)</option></select></label>
+              <label id="decSizeLabel">Symbol size<select id="decSize"><option value="auto">Automatic</option><option value="1">Small</option><option value="2">Medium</option><option value="3">Large</option></select></label>
+              <label>Decoration spacing (cells)<select id="decSpacing"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></label>
+            </div>
+          </div>
+          <small id="decHint"></small>
           <div class="actions">
             <button id="freeGenerate">Generate candidates</button
-            ><button id="freeCancel">Cancel stamp / selection</button>
+            ><button id="freeCancel">Cancel text stamp</button>
           </div>
+          <div id="freeSuggestions" role="status"></div>
           <div id="freeChoices" class="grid"></div>
           <small
             >Choose a candidate, then click its top-left position on the canvas.
@@ -837,6 +830,7 @@
       }
       const key = (x, y) => `${x},${y}`;
       function bounds(a) {
+        if (!a.length) return {x:0,y:0,r:3,b:3};
         return {
           x: Math.min(...a.map((p) => p.x)),
           y: Math.min(...a.map((p) => p.y)),
@@ -1193,7 +1187,7 @@
     Enemy capacity
 </span><span><i class="swatch" style="background:#6ba58a"></i>2×2 resource origin</span><span><i class="swatch" style="background:#d2ad69"></i>Defender</span></div>`;
       function draw(el, a, opt = {}) {
-        let z = analyze(a, opt.metric, opt.interiorMode),
+        let z = opt.noAnalysis ? { B: bounds(a), w: bounds(a).r-bounds(a).x, h: bounds(a).b-bounds(a).y, max: 0 } : analyze(a, opt.metric, opt.interiorMode),
           B = z.B,
           pad = opt.enemy ? 3 : 1,
           v = [B.x - pad, B.y - pad, z.w + 2 * pad, z.h + 2 * pad];
@@ -1243,7 +1237,7 @@
               : "#d66b6b";
             s += `<rect x="${p.x + 1.28}" y="${p.y + 1.28}" width=".44" height=".44" fill="${color}" pointer-events="none"/>`;
           }
-        let sel = a.find((p) => p.id === opt.selected && p.active);
+        let sel = a.find((p) => p.id === opt.selected);
         for (let p of a) {
           let fill = p.hub ? "#d2ad69" : "#bcbcbc";
           if (sel && opt.heat && !p.hub)
@@ -1441,6 +1435,7 @@
       let plan,
         planCanvas = null,
         originalPlan = null,
+        originalCanvas = null,
         selected = 1;
       function derivedCanvas(a) {
         const b = bounds(a);
@@ -1465,7 +1460,6 @@
         "gap",
         "cluster",
         "metric",
-        "mode",
         "enemy",
         "enemyCapacity",
         "resource",
@@ -1477,7 +1471,6 @@
         "showEnclosed",
         "showOpen",
         "showExternal",
-        "planZoom",
       ];
       function config() {
         return Object.fromEntries(
@@ -1504,6 +1497,7 @@
         plan = layout(+c.count, c.shape, +c.gap, +c.cols, +c.cluster);
         planCanvas = derivedCanvas(plan);
         originalPlan = copyPlan(plan);
+        originalCanvas = {...planCanvas};
         selected = 1;
         renderPlan();
       }
@@ -1529,47 +1523,9 @@
             grid: c.grid,
             selected,
             legend: true,
-            click: (id, x, y) => {
-              let p = plan.find((p) => p.id === id);
-              if (c.mode === "move") {
-                if (p) {
-                  selected = id;
-                } else {
-                  let q = plan.find((p) => p.id === selected);
-                  if (
-                    q &&
-                    Math.abs(x) <= 650 &&
-                    Math.abs(y) <= 650 &&
-                    (c.shape !== "custom" ||
-                      (x >= planCanvas.x &&
-                        y >= planCanvas.y &&
-                        x + 3 <= planCanvas.x + planCanvas.cols &&
-                        y + 3 <= planCanvas.y + planCanvas.rows)) &&
-                    !plan.some(
-                      (p) =>
-                        p !== q &&
-                        Math.abs(p.x - x) < 3 &&
-                        Math.abs(p.y - y) < 3,
-                    )
-                  ) {
-                    q.x = x;
-                    q.y = y;
-                    if (c.shape !== "custom") planCanvas = derivedCanvas(plan);
-                    $("status").textContent = "Member moved.";
-                  } else
-                    $("status").textContent =
-                      "Invalid or overlapping placement.";
-                }
-              } else if (p) {
-                selected = id;
-                if (c.mode === "vacancy") p.active = !p.active;
-                if (c.mode === "hub") p.hub = !p.hub;
-              }
-              renderPlan();
-            },
+
           });
         const svg = $("planMap").querySelector("svg");
-        svg.style.width = `${Number(c.planZoom || 1) * 100}%`;
         svg.style.maxHeight = "none";
         const legendEl = $("planMap").querySelector(".legend");
         if (legendEl)
@@ -1647,7 +1603,8 @@
       $("reset").onclick = () => {
         if ($("shape").value === "custom") {
           plan = copyPlan(originalPlan);
-          selected = plan[0].id;
+          planCanvas = {...originalCanvas};
+          selected = plan[0]?.id ?? 0;
           renderPlan();
         } else rebuild();
       };
@@ -1662,19 +1619,19 @@
           selected,
         };
       }
-      function load(d) {
+      function validateFormation(d) {
         if (
           !d ||
           !Array.isArray(d.plan) ||
-          d.plan.length < 1 ||
+          
           d.plan.length > 100 ||
           !d.plan.every(
             (p) =>
-              Number.isInteger(p.x) &&
+              p && Number.isInteger(p.x) &&
               Number.isInteger(p.y) &&
               Math.abs(p.x) <= 650 &&
               Math.abs(p.y) <= 650 &&
-              Number.isInteger(p.id) &&
+              Number.isSafeInteger(p.id) && p.id > 0 &&
               typeof p.active === "boolean" &&
               typeof p.hub === "boolean",
           ) ||
@@ -1709,6 +1666,10 @@
           )
         )
           throw Error("Invalid canvas");
+        return canvas;
+      }
+      function load(d) {
+        const canvas = validateFormation(d);
         for (let k of fields) {
           let v = d.config?.[k];
           if (v !== undefined) {
@@ -1719,12 +1680,13 @@
         plan = copyPlan(d.plan);
         planCanvas = canvas;
         originalPlan = copyPlan(plan);
+        originalCanvas = {...planCanvas};
         $("shape").value = "custom";
         $("planView").value = d.config?.planView || "canvas";
         $("interiorMode").value = d.config?.interiorMode || "sanctuary";
         selected = plan.some((p) => p.id === d.selected)
           ? d.selected
-          : plan[0].id;
+          : plan[0]?.id ?? 0;
         renderPlan();
         tab("planner");
       }
@@ -1770,7 +1732,7 @@
           w = 1600,
           h = Math.max(1, Math.round((w * v.height) / v.width));
         copy.removeAttribute("style");
-        copy.querySelector("#freeGhost")?.remove();
+        copy.querySelectorAll(".editor-ghost, #freeGhost").forEach(e=>e.remove());
         copy.setAttribute("width", w);
         copy.setAttribute("height", h);
         let u = URL.createObjectURL(
@@ -1801,14 +1763,6 @@
           "formation.png",
           $("status"),
         );
-      if (location.hash.startsWith("#plan=")) {
-        try {
-          load(JSON.parse(decodeURIComponent(location.hash.slice(6))));
-        } catch (e) {
-          $("status").textContent = "Invalid shared configuration.";
-          tab("planner");
-        }
-      }
       // Freeform editor: no calls to analyze() while editing.
       const glyphs = {
         A: "010/101/111/101/101",
@@ -1847,370 +1801,182 @@
         7: "111/001/010/010/010",
         8: "111/101/111/101/111",
         9: "111/101/111/001/111",
+        "+": "000/010/111/010/000",
         " ": "0/0/0/0/0",
       };
-      let free = { rows: 50, cols: 60, plan: [] },
-        undoFree = [],
-        redoFree = [],
+      let free = { x:0,y:0,rows: 50, cols: 60, plan: [] },
         freeSelected = null,
         stamp = null,
-        choices = [],
-        hover = null;
+        choices = [];
       const clone = (x) => JSON.parse(JSON.stringify(x));
       const freeMessage = (s) => ($("freeStatus").textContent = s);
       function commitFree(next) {
-        undoFree.push(clone(free));
-        if (undoFree.length > 80) undoFree.shift();
-        redoFree = [];
-        free = next;
-        freeSelected = null;
-        stamp = null;
-        choices = [];
-        hover = null;
-        renderFree();
+        editors.freeform.commit({plan:next.plan, canvas:{x:next.x,y:next.y,rows:next.rows,cols:next.cols}, selected:null});
       }
-      function fitsFree(
-        points,
-        existing = free.plan,
-        rows = free.rows,
-        cols = free.cols,
-      ) {
-        return points.every(
-          (p, i) =>
-            Number.isInteger(p.x) &&
-            Number.isInteger(p.y) &&
-            p.x >= 0 &&
-            p.y >= 0 &&
-            p.x + 3 <= cols &&
-            p.y + 3 <= rows &&
-            ![...existing, ...points.slice(0, i)].some(
-              (q) => Math.abs(p.x - q.x) < 3 && Math.abs(p.y - q.y) < 3,
-            ),
-        );
-      }
-      function freeAdd(points) {
-        if (free.plan.length + points.length > 100 || !fitsFree(points)) {
-          freeMessage(
-            "Placement overlaps, exceeds the canvas or exceeds 100 members.",
-          );
-          return;
-        }
-        let id = Math.max(0, ...free.plan.map((p) => p.id));
-        commitFree({
-          ...free,
-          plan: [
-            ...free.plan,
-            ...points.map((p) => ({
-              ...p,
-              id: ++id,
-              active: true,
-              hub: false,
-            })),
-          ],
-        });
-        freeMessage("Placement added.");
-      }
-      function generateTextCandidates({
-        text,
-        members,
-        rows,
-        cols,
-        gap,
-        style,
-        allocation,
-        decoration,
-      }) {
-        text = text.trim().toUpperCase();
-        if (!text || [...text].some((c) => !glyphs[c]))
-          throw Error("Use A–Z, 0–9 and spaces.");
-        const pitch = 3 + gap,
-          out = [],
-          seen = new Set();
-        // Vary each glyph's row/column replication and fill near the skeleton.
-        for (let sx = 1; sx <= 4; sx++)
-          for (let sy = 1; sy <= 4; sy++)
-            for (let phase = 0; phase < 4; phase++) {
-              let base = [],
-                extra = [],
-                offset = 0;
-              for (const c of text) {
-                let g = glyphs[c].split("/"),
-                  w = g[0].length * sx,
-                  h = 5 * sy;
-                let cells = [];
-                for (let y = 0; y < h; y++)
-                  for (let x = 0; x < w; x++)
-                    if (g[Math.floor(y / sy)][Math.floor(x / sx)] === "1")
-                      cells.push({ x, y });
-                // Skeleton uses one cell per original pixel; expansion stays within its scaled stroke.
-                for (let y = 0; y < 5; y++)
-                  for (let x = 0; x < g[0].length; x++)
-                    if (g[y][x] === "1") {
-                      let px = x * sx + Math.floor((sx - 1) / 2),
-                        py = y * sy + Math.floor((sy - 1) / 2);
-                      base.push({ x: offset + px, y: py });
-                    }
-                // Use the full scaled bitmap as the baseline, then thicken only along exterior edges.
-                base = base.filter((p) => p.x < offset);
-                base.push(...cells.map((p) => ({ x: p.x + offset, y: p.y })));
-                let occupied = new Set(cells.map((p) => key(p.x, p.y)));
-                for (let y = 0; y < h; y++)
-                  for (let x = 0; x < w; x++)
-                    if (!occupied.has(key(x, y))) {
-                      let neighbors = [
-                        [1, 0],
-                        [-1, 0],
-                        [0, 1],
-                        [0, -1],
-                      ].filter(([dx, dy]) =>
-                        occupied.has(key(x + dx, y + dy)),
-                      ).length;
-                      // Avoid filling enclosed counters or narrow gaps between strokes.
-                      if (
-                        neighbors === 1 &&
-                        (x === 0 || x === w - 1 || y === 0 || y === h - 1)
-                      )
-                        extra.push({
-                          x: offset + x,
-                          y,
-                          rank: (x + y + phase) % 4,
-                        });
-                    }
-                offset += w + Math.max(1, sx);
-              }
-              if (base.length > members) {
-                // Thin scaled strokes by removing edge pixels, preserving at least one
-                // pixel in each original filled block and avoiding disconnected strokes.
-                if (allocation === "min" || base.length > members * 1.6)
-                  continue;
-                let occupied = new Set(base.map((p) => key(p.x, p.y)));
-                let removable = base.filter((p) => {
-                  let n = [
-                    [1, 0],
-                    [-1, 0],
-                    [0, 1],
-                    [0, -1],
-                  ].filter(([dx, dy]) =>
-                    occupied.has(key(p.x + dx, p.y + dy)),
-                  ).length;
-                  return n === 2;
-                });
-                removable.sort(
-                  (a, b) =>
-                    ((a.x + a.y + phase) % 4) - ((b.x + b.y + phase) % 4) ||
-                    a.y - b.y ||
-                    a.x - b.x,
-                );
-                for (const p of removable) {
-                  if (base.length <= members) break;
-                  let n = [
-                    [1, 0],
-                    [-1, 0],
-                    [0, 1],
-                    [0, -1],
-                  ].filter(([dx, dy]) =>
-                    occupied.has(key(p.x + dx, p.y + dy)),
-                  ).length;
-                  if (n !== 2) continue;
-                  occupied.delete(key(p.x, p.y));
-                  base = base.filter((q) => q !== p);
-                }
-                if (base.length > members) continue;
-              }
-              extra.sort((a, b) => a.rank - b.rank || a.y - b.y || a.x - b.x);
-              let p = base.slice();
-              if (allocation !== "min")
-                p.push(...extra.slice(0, members - p.length));
-              if (
-                decoration === "underline" &&
-                allocation !== "min" &&
-                p.length < members
-              ) {
-                let width = Math.max(...p.map((q) => q.x)) + 1;
-                let missing = members - p.length;
-                for (let i = 0; i < missing; i++)
-                  p.push({
-                    x: i % width,
-                    y: 5 * sy + 1 + Math.floor(i / width),
-                  });
-              }
-              let minX = Math.min(...p.map((q) => q.x)),
-                minY = Math.min(...p.map((q) => q.y));
-              p = p.map((q) => ({
-                x: (q.x - minX) * pitch,
-                y: (q.y - minY) * pitch,
-              }));
-              let width = Math.max(...p.map((q) => q.x)) + 3,
-                height = Math.max(...p.map((q) => q.y)) + 3;
-              if (width > cols || height > rows) continue;
-              let signature = p
-                .map((q) => key(q.x, q.y))
-                .sort()
-                .join(";");
-              if (seen.has(signature)) continue;
-              seen.add(signature);
-              let shapePenalty =
-                style === "wide"
-                  ? Math.abs(sx / sy - 2)
-                  : style === "tall"
-                    ? Math.abs(sy / sx - 2)
-                    : style === "bold"
-                      ? Math.abs(sx - sy) + 1 / (sx * sy)
-                      : Math.abs(sx - sy);
-              out.push({
-                placements: p,
-                width,
-                height,
-                members: p.length,
-                exact: p.length === members,
-                score:
-                  (allocation === "min" ? p.length : members - p.length) * 100 +
-                  shapePenalty * 4 +
-                  (p.length - base.length) * 0.15,
-              });
+      function decorationVariants(config,w,h,remaining){
+        const c=typeof config==='string'?{mode:config}:config;
+        const auto=c.mode==='auto', custom=c.mode==='custom';
+        const lines=auto?[[false,false],[true,false],[false,true],[true,true]]:custom?[[c.top,c.bottom]]:[[false,false]];
+        const flanks=auto?['none','x','plus']:custom?[c.flank]:['none'];
+        const spacing=custom?c.spacing:1, out=[];
+        for(const [top,bottom] of lines)for(const flank of flanks){
+          const hasLines=top||bottom;
+          const lengths=hasLines?Array.from({length:Math.max(1,Math.floor(w/2)+Math.floor(w/3)+1)},(_,i)=>w-2*Math.floor(w/2)+2*i).filter(n=>n>0 && n>=Math.ceil(w/2) && n<=w+2*Math.floor(w/3)).filter(n=>auto||c.length==='auto'||(c.length==='short'?n<w:c.length==='extended'?n>w:n===w)):[0];
+          const thicknesses=hasLines?(auto||c.thickness==='auto'?[1,2]:[+c.thickness]):[0];
+          const sizes=flank==='none'?[0]:auto||c.size==='auto'?[1,2,3]:[+c.size];
+          for(const n of lengths)for(const t of thicknesses)for(const r of sizes){
+            const cost=n*t*(+top + +bottom)+(r?2*(4*r+1):0);
+            if(cost>remaining)continue;
+            const cells=[];
+            const side=2*r+1;
+            if(r)for(const start of [-spacing-side,w+spacing])for(let i=-r;i<=r;i++){
+              const cy=Math.floor((h-1)/2);
+              cells.push({x:start+r+i,y:cy+(flank==='x'?i:0)});
+              if(i)cells.push({x:start+r+(flank==='x'?i:0),y:cy-i});
             }
-        return out.sort((a, b) => a.score - b.score).slice(0, 3);
+            const minY=Math.min(0,...cells.map(p=>p.y)),maxY=Math.max(h-1,...cells.map(p=>p.y));
+            for(let i=0;i<n;i++)for(let j=0;j<t;j++){
+              const x=(w-n)/2+i;
+              if(top)cells.push({x,y:minY-spacing-1-j});
+              if(bottom)cells.push({x,y:maxY+spacing+1+j});
+            }
+            const lineLabel=top&&bottom?'Top and bottom':top?'Top line':bottom?'Bottom line':'';
+            const flankLabel=r?(flank==='x'?'X':'Plus')+' flanks ('+side+'×'+side+')':'';
+            out.push({cells,family:hasLines?(r?'combined':'lines'):r?'flanks':'none',label:[lineLabel?lineLabel+' ('+n+'×'+t+')':'',flankLabel].filter(Boolean).join(' + ')||'None'});
+          }
+        }
+        return out;
       }
+      function decorationConfig(){return {mode:$('freeDecoration').value,top:$('decTop').checked,bottom:$('decBottom').checked,length:$('decLength').value,thickness:$('decThickness').value,flank:$('decFlank').value,size:$('decSize').value,spacing:+$('decSpacing').value};}
+      function syncDecoration(){const c=decorationConfig();$('decComposer').hidden=c.mode!=='custom';$('decLines').hidden=!(c.top||c.bottom);$('decSizeLabel').hidden=c.flank==='none';$('decHint').textContent=c.mode==='auto'?'Explore complete decorative combinations within the member budget.':'';}
+      // Transform whole bitmap rows and columns, never truncate occupied cells.
+      function textPool({text,gap,decoration}) {
+        text=text.trim().toUpperCase();
+        if(!text || [...text].some(c=>!Object.hasOwn(glyphs,c))) throw Error("Use A–Z, 0–9, + and spaces.");
+        const pitch=3+gap, out=[], seen=new Set();
+        for(let sx=1;sx<=3;sx++) for(let sy=1;sy<=3;sy++) for(let weight=0;weight<=2;weight++) {
+          // Weight expands selected complete columns/rows, preserving counters and strokes.
+          if(weight && (sx!==1||sy!==1)) continue;
+          let cells=[], offset=0, h=0;
+          for(const c of text){
+            const g=glyphs[c].split('/'), w=g[0].length;
+            const widths=Array.from({length:w},(_,x)=>sx+(weight&&c!==' '&& (x===0||x===w-1)?1:0));
+            const heights=Array.from({length:5},(_,y)=>sy+(weight===2&&(y===0||y===4)?1:0));
+            let yy=0;
+            for(let y=0;y<5;y++){
+              let xx=offset;
+              for(let x=0;x<w;x++){
+                if(g[y][x]==='1') for(let dy=0;dy<heights[y];dy++) for(let dx=0;dx<widths[x];dx++) cells.push({x:xx+dx,y:yy+dy});
+                xx+=widths[x];
+              }
+              yy+=heights[y];
+            }
+            h=yy; offset+=widths.reduce((a,b)=>a+b,0)+1;
+          }
+          const w=offset-1;
+          if(cells.length>100)continue;
+          const style=weight?'bold':sx>sy?'wide':sy>sx?'tall':sx>1?'bold':'regular';
+          for(const d of decorationVariants(decoration,w,h,100-cells.length)){
+            const all=[...cells,...d.cells];
+            const minX=Math.min(...all.map(p=>p.x)),minY=Math.min(...all.map(p=>p.y));
+            const placements=all.map(p=>({x:(p.x-minX)*pitch,y:(p.y-minY)*pitch}));
+            const width=Math.max(...placements.map(p=>p.x))+3,height=Math.max(...placements.map(p=>p.y))+3;
+            const signature=placements.map(p=>key(p.x,p.y)).sort().join(';');
+            const identity=style+':'+signature;
+            if(seen.has(identity))continue;seen.add(identity);
+            out.push({placements,width,height,members:all.length,textMembers:cells.length,decorationMembers:d.cells.length,style,decoration:d.label,family:d.family,weight,quality:Math.abs(Math.log(sx/sy)),signature});
+          }
+        }
+        return out;
+      }
+      function generateTextCandidates(o,pool=textPool(o)){
+        const valid=pool.filter(c=>c.members<=o.members&&c.width<=o.cols&&c.height<=o.rows&&(o.style==='auto'||c.style===o.style));
+        const rank=(a,b)=>(o.allocation==='min'?a.members-b.members:b.members-a.members)||a.quality-b.quality||b.textMembers-a.textMembers||a.width*a.height-b.width*b.height||a.signature.localeCompare(b.signature);
+        valid.sort(rank); if(!valid.length)return [];
+        const selected=[], add=c=>{if(c&&!selected.includes(c))selected.push(c);};
+        add(valid[0]);
+        add([...valid].sort((a,b)=>a.quality-b.quality||rank(a,b))[0]);
+        add([...valid].sort((a,b)=>a.width*a.height-b.width*b.height||rank(a,b))[0]);
+        for(const family of ['lines','flanks','combined','none'])add(valid.find(c=>c.family===family));
+        for(const style of ['regular','bold','wide','tall'])add(valid.find(c=>c.style===style));
+        add(valid.reduce((a,b)=>a.members<=b.members?a:b));
+        return selected.slice(0,6).map(c=>({...c,exact:c.members===o.members}));
+      }
+      let generationEnabled=false, generationTimer, generationContext='', suggestions=[], generationNotice='';
+      const textContext=()=>[free.rows,free.cols,free.plan.length].join(':');
+      function generateFree(arm=false){
+        clearTimeout(generationTimer); generationEnabled=true; generationContext=textContext();
+        stamp=null; choices=[]; suggestions=[]; generationNotice='';
+        try{
+          const members=+$('freeBudget').value,gap=+$('freeGap').value, available=100-free.plan.length;
+          if(!Number.isInteger(members)||members<1||members>100||!Number.isInteger(gap)||gap<0||gap>6)throw Error('Invalid target or gap.');
+          const o={text:$('freeText').value,members:Math.min(members,available),rows:free.rows,cols:free.cols,gap,style:$('freeStyle').value,allocation:$('freeAllocation').value,decoration:decorationConfig()};
+          const pool=textPool(o); choices=generateTextCandidates(o,pool);
+          const exact=choices.some(c=>c.members===members);
+          generationNotice=choices.length?(o.allocation==='exact'&&!exact?'No complete exact fit. Showing intact alternatives.':'Complete formations only.'): 'No complete formation fits all current settings.';
+          if(members>available)generationNotice+=' Only '+available+' member slots remain.';
+          const offer=(label,changes)=>{
+            const next={...o,...changes}; const c=generateTextCandidates(next)[0];
+            if(c)suggestions.push({label:label+' · '+c.members+' members · '+c.width+' × '+c.height,changes});
+          };
+          if(!choices.length||o.allocation==='exact'&&!exact){
+            if(choices.length)offer('Use closest complete count',{members:choices[0].members});
+            if(o.style!=='auto')offer('Try Automatic',{style:'auto'});
+            if(o.style!=='regular')offer('Try Regular',{style:'regular'});
+            if(gap)offer('Reduce sanctuary gap to zero',{gap:0});
+            if(o.decoration.mode!=='none')offer('Remove decoration',{decoration:'none'});
+            if(o.decoration.mode==='custom')offer('Try Automatic decorations',{decoration:'auto'});
+            const larger=pool.filter(c=>c.members<=available&&(o.style==='auto'||c.style===o.style)).sort((a,b)=>a.members-b.members);
+            const fit=larger.find(c=>c.width<=o.cols&&c.height<=o.rows&&c.members>o.members);
+            if(fit)offer('Increase target to '+fit.members,{members:fit.members});
+            const resize=larger.find(c=>c.members<=o.members&&c.width<=150&&c.height<=150&&(c.width>o.cols||c.height>o.rows));
+            if(resize)offer('Enlarge canvas',{rows:Math.max(o.rows,resize.height),cols:Math.max(o.cols,resize.width)});
+          }
+          if(arm&&choices.length)stamp=choices[0];
+          freeMessage(generationNotice);
+        }catch(e){generationNotice=e.message;freeMessage(e.message);}
+      }
+      function freeCanvas(){return {x:free.x||0,y:free.y||0,rows:free.rows,cols:free.cols};}
       function freePayload() {
         return {
           version: 2,
           source: "freeform",
-          canvas: { x: 0, y: 0, rows: free.rows, cols: free.cols },
+          canvas: freeCanvas(),
           plan: clone(free.plan),
-          selected: free.plan[0]?.id || 1,
+          selected: freeSelected ?? free.plan[0]?.id ?? 0,
         };
       }
       function loadFreeform(d) {
-        if (
-          !d ||
-          !Array.isArray(d.plan) ||
-          d.plan.length > 100 ||
-          !d.plan.every(
-            (p) =>
-              p &&
-              Number.isInteger(p.x) &&
-              Number.isInteger(p.y) &&
-              Math.abs(p.x) <= 650 &&
-              Math.abs(p.y) <= 650 &&
-              typeof p.active === "boolean" &&
-              typeof p.hub === "boolean",
-          )
-        )
-          throw Error("Invalid formation");
-        let plan = d.plan
-          .filter((p) => p.active)
-          .map((p, i) => ({ ...p, id: i + 1 }));
-        let x = d.canvas?.x ?? Math.min(0, ...plan.map((p) => p.x)),
-          y = d.canvas?.y ?? Math.min(0, ...plan.map((p) => p.y));
-        plan = plan.map((p) => ({ ...p, x: p.x - x, y: p.y - y }));
-        let cols = d.canvas?.cols ?? Math.max(50, ...plan.map((p) => p.x + 3)),
-          rows = d.canvas?.rows ?? Math.max(50, ...plan.map((p) => p.y + 3));
-        if (
-          !Number.isInteger(rows) ||
-          !Number.isInteger(cols) ||
-          rows < 3 ||
-          cols < 3 ||
-          rows > 150 ||
-          cols > 150 ||
-          !fitsFree(plan, [], rows, cols)
-        )
-          throw Error(
-            "Formation does not fit the freeform canvas (maximum 150 × 150).",
-          );
-        commitFree({ rows, cols, plan });
-        tab("freeform");
-        freeMessage("Formation imported. Vacancies are omitted.");
+        const c = validateFormation(d);
+        editors.freeform.commit({canvas:c, plan:copyPlan(d.plan), selected:d.plan.some(p=>p.id===d.selected)?d.selected:null});
+        tab("freeform"); freeMessage("Formation imported with coordinates and vacancies preserved.");
       }
       function renderFree() {
+        if(generationEnabled && generationContext!==textContext())generateFree();
         $("freeRows").value = free.rows;
         $("freeCols").value = free.cols;
-        let el = $("freeMap");
-        el.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="map" style="max-height:none;width:${Number($("freeZoom").value) * 100}%" viewBox="0 0 ${free.cols} ${free.rows}" aria-label="Freeform canvas"><rect width="${free.cols}" height="${free.rows}" fill="#111"/><defs><pattern id="freeGrid" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0H0V1" fill="none" stroke="#444" stroke-width=".035"/></pattern></defs>${$("freeGridToggle").checked ? `<rect width="${free.cols}" height="${free.rows}" fill="url(#freeGrid)"/>` : ""}${free.plan.map((p) => `<g><rect x="${p.x + 0.07}" y="${p.y + 0.07}" width="2.86" height="2.86" rx=".12" fill="${p.hub ? "#d2ad69" : "#bcbcbc"}" stroke="${p.id === freeSelected ? "#fff" : "#555"}" stroke-width="${p.id === freeSelected ? 0.18 : 0.08}"/>${$("freeIds").checked ? `<text x="${p.x + 1.5}" y="${p.y + 1.8}" font-size=".8" text-anchor="middle" fill="#111">${p.id}</text>` : ""}</g>`).join("")}<g id="freeGhost" pointer-events="none"/></svg>`;
-        let svg = el.querySelector("svg");
-        function coords(e) {
-          let p = svg.createSVGPoint();
-          p.x = e.clientX;
-          p.y = e.clientY;
-          let q = p.matrixTransform(svg.getScreenCTM().inverse());
-          return { x: Math.floor(q.x), y: Math.floor(q.y) };
-        }
-        function preview(q) {
-          let mode = $("freeMode").value,
-            moving = mode === "move" && freeSelected !== null,
-            p = stamp
-              ? stamp.placements.map((p) => ({ x: p.x + q.x, y: p.y + q.y }))
-              : mode === "place" || moving
-                ? [q]
-                : [];
-          let ok =
-            fitsFree(
-              p,
-              free.plan.filter((p) => !moving || p.id !== freeSelected),
-            ) &&
-            (moving || free.plan.length + p.length <= 100);
-          svg.querySelector("#freeGhost").innerHTML = p
-            .map(
-              (p) =>
-                `<rect x="${p.x}" y="${p.y}" width="3" height="3" fill="${ok ? "#6ba58a" : "#d66b6b"}" fill-opacity=".3" stroke="${ok ? "#6ba58a" : "#d66b6b"}" stroke-width=".1"/>`,
-            )
-            .join("");
-        }
-        svg.onpointermove = (e) => preview(coords(e));
-        svg.onpointerleave = () =>
-          (svg.querySelector("#freeGhost").innerHTML = "");
-        svg.onclick = (e) => {
-          let q = coords(e),
-            p = free.plan.find(
-              (p) => q.x >= p.x && q.x < p.x + 3 && q.y >= p.y && q.y < p.y + 3,
-            ),
-            mode = $("freeMode").value;
-          if (stamp) {
-            freeAdd(
-              stamp.placements.map((p) => ({ x: p.x + q.x, y: p.y + q.y })),
-            );
-            return;
-          }
-          if (mode === "place") freeAdd([q]);
-          else if (mode === "remove" && p)
-            commitFree({ ...free, plan: free.plan.filter((v) => v !== p) });
-          else if (mode === "hub" && p)
-            commitFree({
-              ...free,
-              plan: free.plan.map((v) => (v === p ? { ...v, hub: !v.hub } : v)),
-            });
-          else if (mode === "move") {
-            if (freeSelected === null && p) {
-              freeSelected = p.id;
-              renderFree();
-            } else if (freeSelected !== null) {
-              if (
-                fitsFree(
-                  [q],
-                  free.plan.filter((v) => v.id !== freeSelected),
-                )
-              )
-                commitFree({
-                  ...free,
-                  plan: free.plan.map((v) =>
-                    v.id === freeSelected ? { ...v, ...q } : v,
-                  ),
-                });
-              else freeMessage("Invalid move.");
-            }
-          }
-        };
+        draw($("freeMap"), free.plan, {noAnalysis:true, canvas:freeCanvas(), view:"canvas", grid:$("freeGridToggle").checked, ids:$("freeIds").checked, selected:freeSelected});
         stats($("freeStats"), [
           ["Members", `${free.plan.length}/100`],
           ["Available", 100 - free.plan.length],
-          ["Occupied tiles", free.plan.length * 9],
-          ["Free canvas tiles", free.rows * free.cols - free.plan.length * 9],
+          ["Occupied tiles", free.plan.filter(p=>p.active).length * 9],
+          ["Free canvas tiles", free.rows * free.cols - free.plan.filter(p=>p.active).length * 9],
         ]);
-        $("freeUndo").disabled = !undoFree.length;
-        $("freeRedo").disabled = !redoFree.length;
+        $("freeSuggestions").replaceChildren();
+        if(generationNotice){const p=document.createElement('p');p.textContent=generationNotice;$("freeSuggestions").append(p);}
+        for(const suggestion of suggestions){
+          const b=document.createElement('button');b.textContent=suggestion.label;b.style.margin='4px';
+          b.onclick=()=>{
+            const c=suggestion.changes;
+            for(const [k,id] of Object.entries({members:'freeBudget',style:'freeStyle',gap:'freeGap',decoration:'freeDecoration'}))if(k in c)$(id).value=c[k];
+            if(c.rows||c.cols){commitFree({...free,rows:c.rows||free.rows,cols:c.cols||free.cols});}
+            syncDecoration();generateFree();editors.freeform.refresh();
+          };$("freeSuggestions").append(b);
+        }
         $("freeChoices").innerHTML = choices
           .map(
             (c, i) =>
-              `<button data-choice="${i}" class="${stamp === c ? "active" : ""}">${c.members} members · ${c.width} × ${c.height}${c.exact ? " · Exact" : ""}<svg viewBox="0 0 ${c.width} ${c.height}" style="display:block;width:100%;height:70px">${c.placements.map((p) => `<rect x="${p.x + 0.07}" y="${p.y + 0.07}" width="2.86" height="2.86" fill="#aaa"/>`).join("")}</svg></button>`,
+              `<button data-choice="${i}" class="${stamp === c ? "active" : ""}">${c.members} members · ${c.width} × ${c.height}${c.exact ? " · Exact" : " · Complete"}${i===0 ? " · Best match" : ""}<small style="display:block">${c.style} · ${c.decoration} · Text: ${c.textMembers} · Decoration: ${c.decorationMembers} · Unused: ${+$("freeBudget").value-c.members}</small><svg viewBox="0 0 ${c.width} ${c.height}" style="display:block;width:100%;height:70px">${c.placements.map((p) => `<rect x="${p.x + 0.07}" y="${p.y + 0.07}" width="2.86" height="2.86" fill="#aaa"/>`).join("")}</svg></button>`,
           )
           .join("");
         $("freeChoices")
@@ -2219,6 +1985,7 @@
             (b) =>
               (b.onclick = () => {
                 stamp = choices[+b.dataset.choice];
+                editors.freeform.moving=null;
                 freeSelected = null;
                 renderFree();
                 freeMessage("Click the canvas to place the selected text.");
@@ -2235,7 +2002,7 @@
           cols < 3 ||
           rows > 150 ||
           cols > 150 ||
-          !fitsFree(free.plan, [], rows, cols)
+          !validPlacement(free.plan, [], {...freeCanvas(), rows, cols})
         ) {
           freeMessage(
             "Invalid dimensions or existing members would be outside the canvas.",
@@ -2244,73 +2011,20 @@
         }
         commitFree({ ...free, rows, cols });
       };
-      $("freeGenerate").onclick = () => {
-        try {
-          let members = +$("freeBudget").value,
-            gap = +$("freeGap").value;
-          if (
-            !Number.isInteger(members) ||
-            members < 1 ||
-            members > 100 - free.plan.length ||
-            !Number.isInteger(gap) ||
-            gap < 0 ||
-            gap > 6
-          )
-            throw Error("Invalid target or gap; check available members.");
-          choices = generateTextCandidates({
-            text: $("freeText").value,
-            members,
-            rows: free.rows,
-            cols: free.cols,
-            gap,
-            style: $("freeStyle").value,
-            allocation: $("freeAllocation").value,
-            decoration: $("freeDecoration").value,
-          });
-          stamp = choices[0] || null;
-          freeSelected = null;
-          renderFree();
-          freeMessage(
-            stamp
-              ? "Select a candidate and click the canvas to place it."
-              : "No readable candidate fits the budget and canvas.",
-          );
-        } catch (e) {
-          freeMessage(e.message);
-        }
-      };
+      $("freeGenerate").onclick = () => {generateFree(true);editors.freeform.moving=null;editors.freeform.refresh();};
+      for(const id of ['freeText','freeBudget','freeGap','freeStyle','freeAllocation','freeDecoration','decTop','decBottom','decLength','decThickness','decFlank','decSize','decSpacing']){
+        const el=$(id), delayed=el.tagName==='INPUT'&&el.type!=='checkbox';
+        el.addEventListener(delayed?'input':'change',()=>{
+          syncDecoration();
+          if(!generationEnabled)return;
+          clearTimeout(generationTimer);stamp=null;choices=[];suggestions=[];generationNotice="Updating candidates…";editors.freeform.moving=null;editors.freeform.refresh();
+          const run=()=>{generateFree();editors.freeform.refresh();};
+          if(delayed)generationTimer=setTimeout(run,250);else run();
+        });
+      }
+      syncDecoration();
       $("freeCancel").onclick = () => {
-        stamp = null;
-        choices = [];
-        freeSelected = null;
-        renderFree();
-      };
-      $("freeMode").onchange = () => {
-        stamp = null;
-        freeSelected = null;
-        renderFree();
-      };
-      for (const id of ["freeZoom", "freeGridToggle", "freeIds"])
-        $(id).onchange = renderFree;
-      $("freeUndo").onclick = () => {
-        if (undoFree.length) {
-          redoFree.push(clone(free));
-          free = undoFree.pop();
-          stamp = null;
-          choices = [];
-          freeSelected = null;
-          renderFree();
-        }
-      };
-      $("freeRedo").onclick = () => {
-        if (redoFree.length) {
-          undoFree.push(clone(free));
-          free = redoFree.pop();
-          stamp = null;
-          choices = [];
-          freeSelected = null;
-          renderFree();
-        }
+        stamp=null; editors.freeform.moving=null; editors.freeform.refresh();
       };
       $("freeClear").onclick = () => {
         if (free.plan.length && confirm("Clear the canvas?"))
@@ -2375,6 +2089,102 @@
           $("freeStatus"),
         );
       renderFree();
+      // v1.2: shared editing, history, viewport and draft persistence.
+      const editorTools = {select:['Inspect','V'],place:['Place','P'],remove:['Remove','E'],move:['Move','M'],hub:['Defender','H'],vacancy:['Vacancy','X']};
+      const editorHelp = {select:'Click a member to inspect.',place:'Click an empty tile to place a sanctuary.',remove:'Click a member to permanently remove it.',move:'Select a member, then click an empty destination. Escape cancels.',hub:'Click a member to toggle defender status.',vacancy:'Click a member to simulate departure or return.'};
+      const editors = {};
+      function editorState(name){
+        if(name==='planner') return {plan,canvas:planCanvas,selected,shape:$('shape').value};
+        if(name==='freeform') return {plan:free.plan,canvas:freeCanvas(),selected:freeSelected};
+        const a=name==='defense'?def:rein;
+        return {plan:a,canvas:derivedCanvas(a),selected:name==='reinforcements'?rs:editors[name]?.selected};
+      }
+      function applyEditor(name,state){
+        const a=copyPlan(state.plan), c={...state.canvas};
+        if(name==='planner'){plan=a;planCanvas=c;selected=state.selected??0;$('shape').value=state.shape||'custom';}
+        else if(name==='freeform'){free={...c,plan:a};freeSelected=state.selected??null;stamp=null;}
+        else if(name==='defense'){def=a;editors[name].selected=state.selected;}
+        else {rein=a;rs=state.selected||rein[0].id;}
+      }
+      function validPlacement(points, existing, c){
+        return points.every((p,i)=>Number.isInteger(p.x)&&Number.isInteger(p.y)&&Math.abs(p.x)<=650&&Math.abs(p.y)<=650&&p.x>=c.x&&p.y>=c.y&&p.x+3<=c.x+c.cols&&p.y+3<=c.y+c.rows&&![...existing,...points.slice(0,i)].some(q=>Math.abs(q.x-p.x)<3&&Math.abs(q.y-p.y)<3));
+      }
+      function persistEditors(){try{localStorage.setItem('alliance-editor-v12',JSON.stringify({planner:payload(),freeform:freePayload(),defense:editorState('defense'),reinforcements:editorState('reinforcements')}));}catch{}}
+      class FormationEditor {
+        constructor(name,map,render,tools,initial){
+          Object.assign(this,{name,map:$(map),render,tools,tool:initial,undo:[],redo:[],zoom:1,moving:null,selected:null,space:false,nextId:1});
+          this.viewport=this.map.parentElement;
+          if(!['planner','freeform'].includes(name)){this.viewport=document.createElement('div');this.map.before(this.viewport);this.viewport.append(this.map);}
+          Object.assign(this.viewport.style,{overflow:'auto',maxHeight:'650px',overscrollBehavior:'contain'});
+          this.bar=document.createElement('div');this.bar.className='editor-bar';this.viewport.before(this.bar);
+          this.bar.innerHTML=`<div class="actions">${tools.map(t=>`<button data-tool="${t}" title="${editorTools[t][1]}">${editorTools[t][0]} <small>${editorTools[t][1]}</small></button>`).join('')}</div><div class="actions"><button data-act="undo">Undo</button><button data-act="redo">Redo</button><button data-act="out">−</button><span data-zoom>100%</span><button data-act="in">+</button><button data-act="fit">Fit</button><label><input type="checkbox" data-snap> Snap 3×3</label></div><small data-help role="status"></small>`;
+          const display = name==='planner'?['grid','ids']:name==='freeform'?['freeGridToggle','freeIds']:[];
+          const displayRow=this.bar.querySelectorAll('.actions')[1];
+          for(const id of display)displayRow.append($(id).closest('label'));
+          if(!tools.includes('place'))this.bar.querySelector('[data-snap]').closest('label').remove();
+          this.bar.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tool)this.setTool(b.dataset.tool);else this.action(b.dataset.act);};
+          this.viewport.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const r=this.viewport.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,old=this.zoom;this.setZoom(this.zoom*(e.deltaY<0?1.2:1/1.2));this.viewport.scrollLeft=(this.viewport.scrollLeft+x)*this.zoom/old-x;this.viewport.scrollTop=(this.viewport.scrollTop+y)*this.zoom/old-y;},{passive:false});
+          this.viewport.addEventListener('pointerdown',e=>{if(e.button!==1&&!this.space)return;e.preventDefault();this.drag={x:e.clientX,y:e.clientY,l:this.viewport.scrollLeft,t:this.viewport.scrollTop};this.viewport.setPointerCapture(e.pointerId);});
+          this.viewport.addEventListener('pointermove',e=>{if(this.drag){this.viewport.scrollLeft=this.drag.l+this.drag.x-e.clientX;this.viewport.scrollTop=this.drag.t+this.drag.y-e.clientY;}});
+          for(const event of ['pointerup','pointercancel'])this.viewport.addEventListener(event,()=>{if(this.drag){this.drag=null;this.suppress=true;setTimeout(()=>this.suppress=false,0);}});
+        }
+        message(s){this.bar.querySelector('[data-help]').textContent=s;}
+        setTool(t){if(!this.tools.includes(t))return;this.tool=t;this.moving=null;if(this.name==='freeform'){stamp=null;}this.refresh();}
+        setZoom(z){this.zoom=Math.max(.25,Math.min(5,z));this.style();}
+        style(){const svg=this.map.querySelector('svg');if(svg){svg.style.width=`${this.zoom*100}%`;svg.style.maxHeight='none';}this.bar.querySelector('[data-zoom]').textContent=Math.round(this.zoom*100)+'%';}
+        refresh(){const l=this.viewport.scrollLeft,t=this.viewport.scrollTop;this.render();this.bind();this.viewport.scrollLeft=l;this.viewport.scrollTop=t;}
+        snapshot(){return clone(editorState(this.name));}
+        record(before){this.undo.push(before);if(this.undo.length>80)this.undo.shift();this.redo=[];}
+        commit(state){this.record(this.snapshot());applyEditor(this.name,state);this.moving=null;this.refresh();persistEditors();}
+        action(a){if(a==='in'||a==='out')return this.setZoom(this.zoom*(a==='in'?1.25:.8));if(a==='fit'){this.setZoom(1);this.viewport.scrollLeft=this.viewport.scrollTop=0;return;}const from=a==='undo'?this.undo:this.redo,to=a==='undo'?this.redo:this.undo;if(!from.length)return;to.push(this.snapshot());applyEditor(this.name,from.pop());this.moving=null;this.refresh();persistEditors();}
+        removeSelected(){if(!this.tools.includes('remove'))return;const s=this.snapshot();if(!s.plan.some(p=>p.id===s.selected))return;s.plan=s.plan.filter(p=>p.id!==s.selected);s.selected=null;s.shape='custom';this.commit(s);}
+        bind(){const svg=this.map.querySelector('svg');if(!svg)return;this.style();this.bar.querySelectorAll('[data-tool]').forEach(b=>{b.classList.toggle('active',b.dataset.tool===this.tool);b.setAttribute('aria-pressed',b.dataset.tool===this.tool);});this.bar.querySelector('[data-act=undo]').disabled=!this.undo.length;this.bar.querySelector('[data-act=redo]').disabled=!this.redo.length;this.message(editorHelp[this.tool]);
+          const ghost=document.createElementNS('http://www.w3.org/2000/svg','g');ghost.setAttribute('class','editor-ghost');ghost.setAttribute('pointer-events','none');svg.append(ghost);
+          const coords=e=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());return {x:Math.floor(q.x),y:Math.floor(q.y)};};
+          const target=(q,s)=>{if(!this.bar.querySelector('[data-snap]')?.checked)return q;return {x:s.canvas.x+Math.floor((q.x-s.canvas.x)/3)*3,y:s.canvas.y+Math.floor((q.y-s.canvas.y)/3)*3};};
+          const points=(q)=>this.name==='freeform'&&stamp?stamp.placements.map(p=>({x:p.x+q.x,y:p.y+q.y})): [q];
+          const hit=(q,s)=>s.plan.find(p=>q.x>=p.x&&q.x<p.x+3&&q.y>=p.y&&q.y<p.y+3);
+          const valid=(ps,s)=>validPlacement(ps,s.plan.filter(p=>p.id!==this.moving),s.canvas)&&s.plan.length+ps.length-(this.moving?1:0)<=100;
+          svg.onpointermove=e=>{if(this.drag)return;const s=editorState(this.name),raw=coords(e),q=target(raw,s);const show=this.tool==='place'||this.tool==='move'&&this.moving!==null||this.name==='freeform'&&stamp;const ps=show?points(q):[];const color=valid(ps,s)?'#6ba58a':'#d66b6b';ghost.innerHTML=ps.map(p=>`<rect x="${p.x}" y="${p.y}" width="3" height="3" fill="${color}" fill-opacity=".3" stroke="${color}" stroke-width=".1"/>`).join('');this.message(`${editorHelp[this.tool]} · Tile ${raw.x}, ${raw.y}`);};
+          svg.onpointerleave=()=>ghost.innerHTML='';
+          svg.addEventListener('click',e=>{e.stopImmediatePropagation();if(this.suppress||this.space)return;const s=this.snapshot(),raw=coords(e),q=target(raw,s),p=hit(raw,s),stamping=this.name==='freeform'&&stamp;
+            if(stamping||this.tool==='place'){const ps=points(q);if(!valid(ps,s)){this.message('Invalid placement: collision, boundary or member limit.');return;}this.nextId=Math.max(this.nextId,1+Math.max(0,...s.plan.map(p=>p.id)));s.plan.push(...ps.map(p=>({...p,id:this.nextId++,active:true,hub:false})));s.shape='custom';this.commit(s);return;}
+            if(this.tool==='move'){if(p){this.moving=p.id;s.selected=p.id;applySelection(this.name,p.id);this.refresh();return;}if(this.moving===null)return;if(!valid([q],s)){this.message('Invalid destination.');return;}Object.assign(s.plan.find(p=>p.id===this.moving),q);s.shape='custom';this.commit(s);return;}
+            if(!p)return;s.selected=p.id;if(this.tool==='select'){applySelection(this.name,p.id);this.refresh();return;}if(this.tool==='remove'){s.plan=s.plan.filter(v=>v.id!==p.id);s.selected=null;s.shape='custom';}if(this.tool==='hub')p.hub=!p.hub;if(this.tool==='vacancy')p.active=!p.active;this.commit(s);
+          },true);
+        }
+      }
+      function applySelection(name,id){if(name==='planner')selected=id;else if(name==='freeform')freeSelected=id;else if(name==='reinforcements')rs=id;else editors[name].selected=id;}
+      const allTools=Object.keys(editorTools);
+      editors.planner=new FormationEditor('planner','planMap',()=>renderPlan(),allTools,'select');
+      editors.freeform=new FormationEditor('freeform','freeMap',()=>renderFree(),allTools,'place');
+      editors.defense=new FormationEditor('defense','defMap',()=>renderDef(),['select','vacancy','hub'],'vacancy');
+      editors.reinforcements=new FormationEditor('reinforcements','reinMap',()=>renderRein(),['select','hub'],'select');
+      // Every render path, including existing preset and text generation controls, rebinds the same editor.
+      for(const [name,fn] of Object.entries({planner:renderPlan,freeform:renderFree,defense:renderDef,reinforcements:renderRein})){
+        const wrapped=()=>{fn();editors[name].bind();};
+        if(name==='planner')renderPlan=wrapped;else if(name==='freeform')renderFree=wrapped;else if(name==='defense')renderDef=wrapped;else renderRein=wrapped;
+      }
+      // refresh calls the wrapped renderer; bind only once per SVG.
+      const bindEditor=FormationEditor.prototype.bind;FormationEditor.prototype.bind=function(){const svg=this.map.querySelector('svg');if(!svg||svg.dataset.editorBound)return;svg.dataset.editorBound='1';bindEditor.call(this);};
+      function trackAction(id,name){const el=$(id),old=el.onclick||el.onchange;if(!old)return;const prop=el.onclick?'onclick':'onchange';el[prop]=function(e){const ed=editors[name],before=ed.snapshot();const result=old.call(this,e);if(JSON.stringify(before)!==JSON.stringify(ed.snapshot())){ed.record(before);ed.refresh();persistEditors();}return result;};}
+      for(const id of ['count','shape','cols','gap','cluster','reset'])trackAction(id,'planner');
+      trackAction('defReset','defense');
+      // Existing handlers captured original render functions; refresh their shared bindings.
+      for(const [name,ids] of Object.entries({planner:fields.filter(k=>!['count','shape','cols','gap','cluster'].includes(k)),freeform:['freeGridToggle','freeIds'],defense:['defEnemy','defCapacity'],reinforcements:['reinMetric']}))for(const id of ids)$(id).onchange=()=>editors[name].refresh();
+      document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea,[contenteditable]'))return;const name=document.querySelector('main section:not([hidden])')?.id,ed=editors[name];if(!ed)return;const k=e.key.toLowerCase();if(k===' '){ed.space=true;e.preventDefault();return;}if((e.ctrlKey||e.metaKey)&&['z','y'].includes(k)){e.preventDefault();ed.action(k==='y'||e.shiftKey?'redo':'undo');return;}if(e.ctrlKey||e.metaKey||e.altKey)return;if(k==='escape'){ed.moving=null;if(name==='freeform'){stamp=null;}ed.refresh();}else if(k==='delete'){ed.removeSelected();}else if(k==='+'||k==='=')ed.action('in');else if(k==='-')ed.action('out');else if(k==='f')ed.action('fit');else{const t=Object.keys(editorTools).find(t=>editorTools[t][1].toLowerCase()===k);if(t)ed.setTool(t);}});
+      document.addEventListener('keyup',e=>{if(e.key===' ')Object.values(editors).forEach(ed=>ed.space=false);});window.addEventListener('blur',()=>Object.values(editors).forEach(ed=>ed.space=false));
+      for(const ed of Object.values(editors))ed.refresh();
+      if(!location.hash){try{const d=JSON.parse(localStorage.getItem('alliance-editor-v12'));if(d){for(const name of ['planner','freeform','defense','reinforcements']){const v=d[name];if(!v)continue;const c=validateFormation(v);applyEditor(name,{plan:v.plan,canvas:c,selected:v.selected,shape:v.config?.shape});}originalPlan=copyPlan(plan);originalCanvas={...planCanvas};for(const ed of Object.values(editors))ed.refresh();}}catch{}}
+      window.addEventListener('pagehide',persistEditors);
+      if (location.hash.startsWith("#plan=")) {
+        try {
+          load(JSON.parse(decodeURIComponent(location.hash.slice(6))));
+        } catch (e) {
+          $("status").textContent = "Invalid shared configuration.";
+          tab("planner");
+        }
+      }
       if (location.hash.startsWith("#free=")) {
         try {
           loadFreeform(JSON.parse(decodeURIComponent(location.hash.slice(6))));
@@ -2398,7 +2208,7 @@
       <p>
         <a href="LICENSE.txt">Personal Use License</a>
       </p>
-      <p>v1.1.0 published 2026-12-03.</p>
+      <p>v1.2.0 — Publised 2026-12-04.</p>
       <p>Unofficial fan-made tool. Not affiliated with Last Asylum.</p>
     </footer>
   </body>
